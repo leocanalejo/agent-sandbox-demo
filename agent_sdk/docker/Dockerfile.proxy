@@ -1,0 +1,25 @@
+# Credential proxy image. Built with docker compose (see agent_sdk/compose.yaml).
+# Separate from the agent's for least privilege: the proxy does not need Claude Code or pandas,
+# and the agent does not need this. The key is NOT in the image: it arrives as an environment variable at run time.
+
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Same versions as the local venv.
+RUN pip install --no-cache-dir \
+        starlette==1.10.0 \
+        uvicorn==0.55.0 \
+        httpx==0.29.0 \
+        python-dotenv==1.2.4
+
+# "proxy" already exists as a system user in Debian (uid 13): that is why it is called app.
+RUN groupadd -g 1000 app && useradd -m -u 1000 -g app app
+
+COPY proxy.py /app/proxy.py
+
+USER app
+WORKDIR /app
+EXPOSE 8080
+
+ENTRYPOINT ["python", "/app/proxy.py"]

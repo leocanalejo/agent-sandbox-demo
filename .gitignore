@@ -1,0 +1,16 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+
+# editors / OS
+.idea/
+.DS_Store
+
+# agent scratch space
+agent_sdk/workspace/

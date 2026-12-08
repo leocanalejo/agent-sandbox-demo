@@ -1,0 +1,64 @@
+# Isolated SDK agent: no key, no internet, and the proxy as the only way out.
+#
+# Usage, from the project root:
+#   docker compose -f agent_sdk/compose.yaml --env-file .env build
+#   docker compose -f agent_sdk/compose.yaml --env-file .env run --rm agent "What was KO's worst drawdown in 2022?"
+#   docker compose -f agent_sdk/compose.yaml --env-file .env down      # stops the proxy when done
+#
+# --env-file .env only serves to replace ${ANTHROPIC_API_KEY} in this file:
+# the key reaches only the proxy service.
+
+name: sdk-agent
+
+networks:
+  sandbox:
+    internal: true    # no internet access: its containers only see each other
+  egress: {}          # normal network, with internet
+
+services:
+  proxy:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.proxy
+    image: sdk-agent-proxy
+    environment:
+      # :? makes compose fail if the variable is missing, instead of starting with an empty key.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY is missing (did you pass --env-file .env?)}
+      PROXY_HOST: 0.0.0.0   # safe here: without "ports:", only the compose networks see it
+    networks: [sandbox, egress]   # the only bridge between the agent and the internet
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 64
+    # "Started" only means the process started; this waits until uvicorn is listening.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+      interval: 1s
+      timeout: 3s
+      retries: 20
+
+  agent:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: sdk-agent
+    depends_on:
+      proxy:
+        condition: service_healthy   # do not start until the proxy responds
+    environment:
+      ANTHROPIC_BASE_URL: http://proxy:8080   # service name, resolved by compose's DNS
+      ANTHROPIC_API_KEY: placeholder          # fake value: the proxy drops it and sets the real one
+    volumes:
+      - ../data:/home/user/data:ro            # the CSVs, read-only
+    networks: [sandbox]                       # ONLY the internal network
+    read_only: true
+    tmpfs:                                    # the only writable paths, in memory and capped
+      - /workspace:size=100m,uid=1000,gid=1000,mode=0755
+      - /tmp:size=100m,mode=1777
+      - /home/user:size=200m,uid=1000,gid=1000,mode=0755   # Claude Code writes its config to ~/.claude
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 600

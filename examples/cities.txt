@@ -1,0 +1,4 @@
+Cordoba,Argentina
+Barcelona
+Madrid
+Tokyo

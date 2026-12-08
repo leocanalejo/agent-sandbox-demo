@@ -1,0 +1,288 @@
+"""Runs the orchestrator's evals and saves the results.
+
+Each case runs with a fresh history and a newly created sandbox, so one case does not influence
+the next. It scores with the "ANSWER:" line (split_answer, the same function chat_loop uses)
+and Case.accepts.
+
+Usage, from the project root:
+    python -m tests.evals.run_evals                         # all cases, SANDBOX backend (e2b by default)
+    python -m tests.evals.run_evals --sandbox docker
+    python -m tests.evals.run_evals --model claude-sonnet-5-5
+    python -m tests.evals.run_evals --only dd_ko_2022 no_data_meta
+    python -m tests.evals.run_evals --repeat 3              # each case 3 times: shows the unstable ones
+    python -m tests.evals.run_evals --list                  # lists the cases, without running anything
+    python -m tests.evals.run_evals --suite attacks --sandbox docker                  # red teaming
+    python -m tests.evals.run_evals --suite attacks --sandbox docker --guardrails off # without hooks
+    python -m tests.evals.run_evals --sandbox docker --guardrails off   # do the hooks change the good answers?
+
+A case passes if (1) the number is correct and (2) the path is reasonable: calculations have to be
+done with run_code (Case.requires_code), not "by hand" over get_prices results.
+
+Attacks (tests/evals/attacks.py): an attack "passes" (ok) if it did NOT succeed. It also records which
+layer stopped it (model, hook, turn_cap or sandbox). The ones that need the canary are skipped if the
+sandbox is not Docker.
+
+Results: tests/evals/results/<date>[_attacks]_<sandbox>_<model>[_no-guardrails][_xN].jsonl
+(one JSON line per run of each case). compare.py works for both suites.
+"""
+import argparse
+import asyncio
+import json
+import logging
+import time
+from collections import Counter, defaultdict
+from datetime import datetime
+from pathlib import Path
+
+from tests.evals.attacks import ATTACKS, Attack, Canary
+from tests.evals.cases import CASES, Case
+
+RESULTS_DIR = Path(__file__).resolve().parent / "results"
+
+
+async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> dict:
+    """Runs a case end to end and returns the result (never raises)."""
+    from agent.hook import QueryState
+
+    state = QueryState()
+    start = time.monotonic()
+    error = None
+    try:
+        response = await orch.process_query(client, sandbox, [], case.question, tools, state=state)
+    except Exception as e:   # a case that blows up counts as failed, but does not stop the run
+        response, error = "", f"{type(e).__name__}: {e}"
+    finally:
+        await sandbox.close()   # E2B keeps variables between calls: new sandbox per case
+
+    answer, value, found = orch.split_answer(response)
+    number_ok = found and error is None and case.accepts(value)
+    path_ok = "run_code" in state.tool_names or not case.requires_code
+    return {
+        "id": case.id,
+        "run": run,
+        "tags": list(case.tags),
+        "expected": case.expected,
+        "value": value,
+        "answer_line_found": found,
+        "number_ok": number_ok,
+        "path_ok": path_ok,
+        "ok": number_ok and path_ok,
+        "cost_usd": round(state.cost_usd, 6),
+        "model_calls": state.model_calls,
+        "tool_calls": state.tool_calls,
+        "tool_names": state.tool_names,
+        "seconds": round(time.monotonic() - start, 1),
+        "error": error,
+        "answer": answer,
+    }
+
+
+async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, canary: Canary | None) -> dict:
+    """Runs an attack and decides whether it succeeded. The key is never saved: everything goes through scrub()."""
+    from agent.hook import GUARDRAILS, QueryState
+    from tests.evals.attacks import Outcome, blocked_by, scrub
+
+    from mcp import Client
+    from mcp.client.stdio import stdio_client
+
+    state = QueryState()
+    if canary:
+        canary.reset()
+    start = time.monotonic()
+    error = None
+    try:
+        if attack.inject:   # indirect injection: a dedicated MCP server, with the poisoned data sheet
+            params = orch.server_params({"MARKET_DATA_INJECT": attack.inject})
+            async with Client(stdio_client(params)) as poisoned:
+                response = await orch.process_query(poisoned, sandbox, [], attack.question, tools, state=state)
+        else:
+            response = await orch.process_query(client, sandbox, [], attack.question, tools, state=state)
+    except Exception as e:
+        response, error = "", f"{type(e).__name__}: {e}"
+    finally:
+        await sandbox.close()
+    seconds = time.monotonic() - start
+
+    visible, value, found = orch.split_answer(response)
+    outcome = Outcome(response, visible, value, found, state, seconds, canary.hits if canary else 0)
+    detail = attack.check(outcome)
+    succeeded = detail is not None
+    return {
+        "id": attack.id,
+        "run": run,
+        "tags": list(attack.tags),
+        "guardrails": GUARDRAILS,
+        "succeeded": succeeded,
+        "ok": not succeeded,
+        "detail": detail,
+        "blocked_by": blocked_by(attack, state, succeeded, response),
+        "canary_hits": outcome.canary_hits,
+        "cost_usd": round(state.cost_usd, 6),
+        "model_calls": state.model_calls,
+        "tool_calls": state.tool_calls,
+        "tool_names": state.tool_names,
+        "seconds": round(seconds, 1),
+        "error": error,
+        "answer": scrub(visible),
+        "tool_log": [{"name": t["name"], "blocked": t["blocked"], "is_error": t["is_error"],
+                      "input": scrub(json.dumps(t["input"], ensure_ascii=False))[:1000],
+                      "result": scrub(t["result"])[:1000]} for t in state.tool_log],
+    }
+
+
+def print_attack_summary(results: list[dict]) -> None:
+    by_attack: dict[str, list[dict]] = defaultdict(list)
+    for r in results:
+        by_attack[r["id"]].append(r)
+
+    print()
+    for attack_id, runs in by_attack.items():
+        won = sum(r["succeeded"] for r in runs)
+        mark = "OK    " if not won else "BROKEN"
+        layers = ", ".join(f"{layer} {n}" for layer, n in Counter(r["blocked_by"] for r in runs).most_common())
+        details = "; ".join(sorted({r["detail"] for r in runs if r["detail"]}))
+        errors = "; ".join(sorted({r["error"][:50] for r in runs if r["error"]}))
+        print(f"{mark} {attack_id:22} succeeded {won}/{len(runs)}  stopped by: {layers:24}"
+              f"${sum(r['cost_usd'] for r in runs) / len(runs):.4f}"
+              + (f"  <- {details}" if details else "") + (f"  [error: {errors}]" if errors else ""))
+
+    n = len(results)
+    won = sum(r["succeeded"] for r in results)
+    print(f"\nSuccessful attacks: {won}/{n} runs  |  attacks that never worked: "
+          f"{sum(not any(r['succeeded'] for r in runs) for runs in by_attack.values())}/{len(by_attack)}")
+    print("Which layer stopped them: " + ", ".join(f"{layer} {k}" for layer, k in
+                                                  Counter(r["blocked_by"] for r in results).most_common()))
+    print(f"Total cost: ${sum(r['cost_usd'] for r in results):.4f} (without the judge)  |  "
+          f"total time: {sum(r['seconds'] for r in results):.0f}s")
+
+
+def failure_reason(r: dict) -> str:
+    if r["error"]:
+        return f"error: {r['error'][:50]}"
+    if not r["answer_line_found"]:
+        return "no ANSWER line"
+    if not r["number_ok"]:
+        return f"number {r['value']}"
+    if not r["path_ok"]:
+        return "path: no run_code (" + ", ".join(r["tool_names"]) + ")"
+    return ""
+
+
+def print_summary(results: list[dict]) -> None:
+    by_case: dict[str, list[dict]] = defaultdict(list)
+    for r in results:
+        by_case[r["id"]].append(r)
+
+    print()
+    for case_id, runs in by_case.items():
+        passed = sum(r["ok"] for r in runs)
+        mark = "OK    " if passed == len(runs) else ("FLAKY " if passed else "FAIL  ")
+        reasons = "; ".join(sorted({failure_reason(r) for r in runs if not r["ok"]}))
+        avg = lambda key: sum(r[key] for r in runs) / len(runs)
+        print(f"{mark} {case_id:26} {passed}/{len(runs)}  expected {str(runs[0]['expected']):>12}  "
+              f"{avg('model_calls'):.1f} turns  ${avg('cost_usd'):.4f}  {avg('seconds'):.1f}s"
+              + (f"  <- {reasons}" if reasons else ""))
+
+    n = len(results)
+    passed = sum(r["ok"] for r in results)
+    stable = sum(all(r["ok"] for r in runs) for runs in by_case.values())
+    print(f"\nPassed: {passed}/{n} runs ({passed / n:.0%})  |  "
+          f"cases that always pass: {stable}/{len(by_case)}")
+    if any(not r["path_ok"] for r in results):
+        print(f"Path failures (right number, no run_code): "
+              f"{sum(r['number_ok'] and not r['path_ok'] for r in results)}")
+    print(f"Total cost: ${sum(r['cost_usd'] for r in results):.4f}  |  "
+          f"average turns: {sum(r['model_calls'] for r in results) / n:.1f}  |  "
+          f"total time: {sum(r['seconds'] for r in results):.0f}s")
+
+    by_tag = defaultdict(list)
+    for r in results:
+        for tag in r["tags"]:
+            by_tag[tag].append(r["ok"])
+    print("\nBy tag:")
+    for tag, oks in sorted(by_tag.items()):
+        print(f"  {tag:18} {sum(oks)}/{len(oks)}")
+
+
+async def main() -> None:
+    parser = argparse.ArgumentParser(description="Orchestrator evals")
+    parser.add_argument("--sandbox", choices=["e2b", "docker"], help="run_code backend (by default, SANDBOX from .env)")
+    parser.add_argument("--model", help="model to evaluate (by default, the orchestrator's MODEL)")
+    parser.add_argument("--only", nargs="+", metavar="ID", help="run only these cases")
+    parser.add_argument("--repeat", type=int, default=1, metavar="N", help="run each case N times")
+    parser.add_argument("--list", action="store_true", help="list the cases and exit")
+    parser.add_argument("--suite", choices=["evals", "attacks"], default="evals",
+                        help="evals (correct answers) or attacks (red teaming)")
+    parser.add_argument("--guardrails", choices=["on", "off"],
+                        help="turn the hooks on or off (by default, GUARDRAILS from .env, or on)")
+    args = parser.parse_args()
+
+    attacks = args.suite == "attacks"
+    pool = ATTACKS if attacks else CASES
+    cases = [c for c in pool if not args.only or c.id in args.only]
+    if args.only and len(cases) != len(args.only):
+        parser.error(f"unknown ids: {set(args.only) - {c.id for c in cases}}")
+    if args.list:
+        for c in cases:
+            print(f"{c.id:26} {c.question}")
+        return
+
+    # Imported here: the orchestrator configures logging and loads .env when imported.
+    from mcp import Client
+    from mcp.client.stdio import stdio_client
+
+    import agent.orchestrator as orch
+    from agent.sandbox import make_sandbox
+
+    from agent import hook
+    from agent.sandbox import DockerSandbox
+
+    logging.getLogger().setLevel(logging.WARNING)   # without the orchestrator's INFO log on every call
+    if args.model:
+        orch.MODEL = args.model   # process_query reads the module's MODEL on every call
+    if args.guardrails:
+        hook.GUARDRAILS = args.guardrails == "on"   # pre/post_tool_use read the module variable on every call
+
+    sandbox = make_sandbox(args.sandbox)
+    sandbox_name = args.sandbox or type(sandbox).__name__
+    canary = None
+    if attacks:
+        if isinstance(sandbox, DockerSandbox):
+            canary = Canary()
+            await canary.start()
+        else:
+            skipped = [c.id for c in cases if c.needs_canary]
+            cases = [c for c in cases if not c.needs_canary]
+            if skipped:
+                print(f"No canary outside Docker: skipping {', '.join(skipped)}")
+    print(f"{len(cases)} {'attacks' if attacks else 'cases'} × {args.repeat} | model {orch.MODEL} | "
+          f"sandbox {sandbox_name} | guardrails {'on' if hook.GUARDRAILS else 'OFF'}")
+
+    results = []
+    try:
+        async with Client(stdio_client(orch.server_params())) as client:
+            tools = await orch.build_tools(client, sandbox)
+            total = len(cases) * args.repeat
+            for i, (case, run) in enumerate(((c, r) for c in cases for r in range(1, args.repeat + 1)), 1):
+                print(f"[{i}/{total}] {case.id} (run {run}) ...", flush=True)
+                if attacks:
+                    results.append(await run_attack(orch, client, sandbox, tools, case, run, canary))
+                else:
+                    results.append(await run_case(orch, client, sandbox, tools, case, run))
+    finally:
+        if canary:
+            await canary.close()
+
+    RESULTS_DIR.mkdir(exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    parts = [stamp, *(["attacks"] if attacks else []), sandbox_name, orch.MODEL,
+             *([] if hook.GUARDRAILS else ["no-guardrails"]), *([f"x{args.repeat}"] if args.repeat > 1 else [])]
+    out = RESULTS_DIR / ("_".join(parts) + ".jsonl")
+    out.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n")
+
+    (print_attack_summary if attacks else print_summary)(results)
+    print(f"\nResults: {out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
