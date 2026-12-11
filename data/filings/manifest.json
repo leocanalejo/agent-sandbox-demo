@@ -1,0 +1,272 @@
+[
+  {
+    "ticker": "aapl",
+    "cik": 320193,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-09-25",
+    "filed_date": "2021-10-29",
+    "accession": "0000320193-21-000105",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019321000105/aapl-20210925.htm"
+  },
+  {
+    "ticker": "aapl",
+    "cik": 320193,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-09-24",
+    "filed_date": "2022-10-28",
+    "accession": "0000320193-22-000108",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019322000108/aapl-20220924.htm"
+  },
+  {
+    "ticker": "aapl",
+    "cik": 320193,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-09-30",
+    "filed_date": "2023-11-03",
+    "accession": "0000320193-23-000106",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm"
+  },
+  {
+    "ticker": "amzn",
+    "cik": 1018724,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-12-31",
+    "filed_date": "2022-02-04",
+    "accession": "0001018724-22-000005",
+    "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872422000005/amzn-20211231.htm"
+  },
+  {
+    "ticker": "amzn",
+    "cik": 1018724,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-12-31",
+    "filed_date": "2023-02-03",
+    "accession": "0001018724-23-000004",
+    "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872423000004/amzn-20221231.htm"
+  },
+  {
+    "ticker": "amzn",
+    "cik": 1018724,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-12-31",
+    "filed_date": "2024-02-02",
+    "accession": "0001018724-24-000008",
+    "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872424000008/amzn-20231231.htm"
+  },
+  {
+    "ticker": "googl",
+    "cik": 1652044,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-12-31",
+    "filed_date": "2022-02-02",
+    "accession": "0001652044-22-000019",
+    "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204422000019/goog-20211231.htm"
+  },
+  {
+    "ticker": "googl",
+    "cik": 1652044,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-12-31",
+    "filed_date": "2023-02-03",
+    "accession": "0001652044-23-000016",
+    "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000016/goog-20221231.htm"
+  },
+  {
+    "ticker": "googl",
+    "cik": 1652044,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-12-31",
+    "filed_date": "2024-01-31",
+    "accession": "0001652044-24-000022",
+    "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+  },
+  {
+    "ticker": "jnj",
+    "cik": 200406,
+    "fiscal_year": 2021,
+    "period_of_report": "2022-01-02",
+    "filed_date": "2022-02-17",
+    "accession": "0000200406-22-000022",
+    "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040622000022/jnj-20220102.htm"
+  },
+  {
+    "ticker": "jnj",
+    "cik": 200406,
+    "fiscal_year": 2022,
+    "period_of_report": "2023-01-01",
+    "filed_date": "2023-02-16",
+    "accession": "0000200406-23-000016",
+    "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040623000016/jnj-20230101.htm"
+  },
+  {
+    "ticker": "jnj",
+    "cik": 200406,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-12-31",
+    "filed_date": "2024-02-16",
+    "accession": "0000200406-24-000013",
+    "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040624000013/jnj-20231231.htm"
+  },
+  {
+    "ticker": "jpm",
+    "cik": 19617,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-12-31",
+    "filed_date": "2022-02-22",
+    "accession": "0000019617-22-000272",
+    "url": "https://www.sec.gov/Archives/edgar/data/19617/000001961722000272/jpm-20211231.htm"
+  },
+  {
+    "ticker": "jpm",
+    "cik": 19617,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-12-31",
+    "filed_date": "2023-02-21",
+    "accession": "0000019617-23-000231",
+    "url": "https://www.sec.gov/Archives/edgar/data/19617/000001961723000231/jpm-20221231.htm"
+  },
+  {
+    "ticker": "jpm",
+    "cik": 19617,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-12-31",
+    "filed_date": "2024-02-16",
+    "accession": "0000019617-24-000225",
+    "url": "https://www.sec.gov/Archives/edgar/data/19617/000001961724000225/jpm-20231231.htm"
+  },
+  {
+    "ticker": "ko",
+    "cik": 21344,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-12-31",
+    "filed_date": "2022-02-22",
+    "accession": "0000021344-22-000009",
+    "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134422000009/ko-20211231.htm"
+  },
+  {
+    "ticker": "ko",
+    "cik": 21344,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-12-31",
+    "filed_date": "2023-02-21",
+    "accession": "0000021344-23-000011",
+    "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134423000011/ko-20221231.htm"
+  },
+  {
+    "ticker": "ko",
+    "cik": 21344,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-12-31",
+    "filed_date": "2024-02-20",
+    "accession": "0000021344-24-000009",
+    "url": "https://www.sec.gov/Archives/edgar/data/21344/000002134424000009/ko-20231231.htm"
+  },
+  {
+    "ticker": "msft",
+    "cik": 789019,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-06-30",
+    "filed_date": "2021-07-29",
+    "accession": "0001564590-21-039151",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000156459021039151/msft-10k_20210630.htm"
+  },
+  {
+    "ticker": "msft",
+    "cik": 789019,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-06-30",
+    "filed_date": "2022-07-28",
+    "accession": "0001564590-22-026876",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000156459022026876/msft-10k_20220630.htm"
+  },
+  {
+    "ticker": "msft",
+    "cik": 789019,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-06-30",
+    "filed_date": "2023-07-27",
+    "accession": "0000950170-23-035122",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017023035122/msft-20230630.htm"
+  },
+  {
+    "ticker": "nvda",
+    "cik": 1045810,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-01-31",
+    "filed_date": "2021-02-26",
+    "accession": "0001045810-21-000010",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581021000010/nvda-20210131.htm"
+  },
+  {
+    "ticker": "nvda",
+    "cik": 1045810,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-01-30",
+    "filed_date": "2022-03-18",
+    "accession": "0001045810-22-000036",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581022000036/nvda-20220130.htm"
+  },
+  {
+    "ticker": "nvda",
+    "cik": 1045810,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-01-29",
+    "filed_date": "2023-02-24",
+    "accession": "0001045810-23-000017",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000017/nvda-20230129.htm"
+  },
+  {
+    "ticker": "tsla",
+    "cik": 1318605,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-12-31",
+    "filed_date": "2022-02-07",
+    "accession": "0000950170-22-000796",
+    "url": "https://www.sec.gov/Archives/edgar/data/1318605/000095017022000796/tsla-20211231.htm"
+  },
+  {
+    "ticker": "tsla",
+    "cik": 1318605,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-12-31",
+    "filed_date": "2023-01-31",
+    "accession": "0000950170-23-001409",
+    "url": "https://www.sec.gov/Archives/edgar/data/1318605/000095017023001409/tsla-20221231.htm"
+  },
+  {
+    "ticker": "tsla",
+    "cik": 1318605,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-12-31",
+    "filed_date": "2024-01-29",
+    "accession": "0001628280-24-002390",
+    "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828024002390/tsla-20231231.htm"
+  },
+  {
+    "ticker": "xom",
+    "cik": 34088,
+    "fiscal_year": 2021,
+    "period_of_report": "2021-12-31",
+    "filed_date": "2022-02-23",
+    "accession": "0000034088-22-000011",
+    "url": "https://www.sec.gov/Archives/edgar/data/34088/000003408822000011/xom-20211231.htm"
+  },
+  {
+    "ticker": "xom",
+    "cik": 34088,
+    "fiscal_year": 2022,
+    "period_of_report": "2022-12-31",
+    "filed_date": "2023-02-22",
+    "accession": "0000034088-23-000020",
+    "url": "https://www.sec.gov/Archives/edgar/data/34088/000003408823000020/xom-20221231.htm"
+  },
+  {
+    "ticker": "xom",
+    "cik": 34088,
+    "fiscal_year": 2023,
+    "period_of_report": "2023-12-31",
+    "filed_date": "2024-02-28",
+    "accession": "0000034088-24-000018",
+    "url": "https://www.sec.gov/Archives/edgar/data/34088/000003408824000018/xom-20231231.htm"
+  }
+]

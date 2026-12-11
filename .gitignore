@@ -14,3 +14,6 @@ __pycache__/
 
 # agent scratch space
 agent_sdk/workspace/
+
+# raw 10-K HTML downloaded from EDGAR (cache; the extracted text is what gets frozen)
+data/filings/raw/

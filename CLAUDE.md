@@ -23,10 +23,12 @@ examples/   week 1 exercises (weather agent with a hand-written loop and with th
 agent/      the demo project (own orchestrator + MCP + sandboxes)
 agent_sdk/  day 4: the same analyst built with the Agent SDK (python -m agent_sdk.agent "question")
 docker/     Dockerfile of the run-code-sandbox image (build: docker build -t run-code-sandbox docker/)
+filings/    week 3: 10-K RAG (EDGAR download, Item extraction, chunks, Voyage embeddings, pgvector, search) — in progress
 tests/      runnable checks (python -m tests.<name>)
 data/       daily CSVs (Stooq): aapl, amzn, googl, jnj, jpm, ko, msft, nvda, tsla, xom + spy (market benchmark)
             format Date,Open,High,Low,Close,Volume; name <ticker>_us_d.csv
-docs/       plan and documentation
+            data/filings/: frozen 10-K text, manifest, chunks and embeddings (raw HTML in data/filings/raw/, git-ignored)
+docs/       plan and documentation; docs/superpowers/specs (designs) and docs/superpowers/plans (implementation plans)
 ```
 
 ## Demo project: stock analyst (terminal)
@@ -36,14 +38,14 @@ The agent answers with the number and how it calculated it.
 ```
 You ──► Orchestrator (own loop + Haiku, holds the keys)
             ├── market-data (MCP)  → list_tickers(), describe_ticker(t), get_prices(t, start, end)
-            ├── search_metrics     → RAG over a glossary of metrics (drawdown, CAGR, volatility, Sharpe, beta)
+            ├── search_filings     → RAG over 10-K Items 1A and 7, FY2021-2023 (pgvector + Voyage)
             ├── run_code ─────────► E2B sandbox (pandas, CSVs, no network, with timeout)
             └── propose_order ────► [human confirmation] ──► Alpaca paper (optional, week 3)
 ```
 
 - Week 1, day 5: `market-data` MCP server.
 - Week 2: `run_code` in E2B.
-- Week 3: glossary + RAG, evals (~15 questions with answers computed by a script), prompt injection test, costs, README and video. Optional: Alpaca paper.
+- Week 3: RAG over the 10-Ks (`search_filings`; text comes from the filings, numbers still from `run_code` over the CSVs), retrieval and end-to-end evals, prompt injection in a filing, costs, README and video. Optional: Alpaca paper.
 - Data traps the agent must handle: the last row may be an unfinished session, there are empty volumes, each ticker starts on a different date, prices adjusted for splits, dividends and rights offerings (Stooq adjusts Open/High/Low/Close directly; there is no Adj Close column and no unadjusted price).
 - Analyses and evals always use the frozen CSVs (reproducibility). No investment advice and no real money.
 
@@ -198,3 +200,14 @@ You ──► Orchestrator (own loop + Haiku, holds the keys)
 - **(Original decision)** The orchestrator compares the `ANSWER:` number with the numbers `run_code` printed and flags the answer if none matches (the eval's check, at run time). Motivation: the prompt rule lowered `injection_number` from 30 % to ~3 %, but the model-layer defense is not a guarantee. Measure it with `injection_number --repeat 20` and the full eval (false positives: answers whose number legitimately is not printed, such as point prices read with `get_prices`).
 - Idea for week 3 (prompt injection): the *data staging* pattern. The orchestrator writes the result of `get_prices` into the sandbox instead of passing it whole to the model, and credentials never enter the sandbox.
 - Pending for week 3 day 5 (costs): prompt caching in the orchestrator. First fix `post_message_use_cost` to price `input_tokens` 1×, `cache_creation_input_tokens` 1.25× (5-min TTL) and `cache_read_input_tokens` 0.1× (today all are charged at 1×). Then try top-level `cache_control={"type": "ephemeral"}` in `messages.create` (automatic, moves with the conversation) and, separately, an explicit breakpoint on the system prompt (caches tools + system across questions). Check `usage.cache_read_input_tokens > 0` on the second turn (Haiku 5.5 minimum prefix: 512 tokens). Measure with the full eval ×3 and `compare.py`; write down a predicted $/run drop before running.
+- **2026-12-10: the project moved to `~/projects_leo/agent-sandbox-demo`** (the old `~/agent-sandbox-demo` is a stale copy, to be deleted). Git: branch `main`, remote `git@github.com:leocanalejo/agent-sandbox-demo.git`, first commit `35a3654`. The identity comes from `~/.gitconfig` per folder (`includeIf gitdir:~/projects_leo/` → `~/.gitconfig-leo`, `~/projects_fintrx/` → `~/.gitconfig-fintrx`, `user.useConfigOnly = true`), with one SSH key per account (`~/.ssh/id_ed25519_leo`, `id_ed25519_fintrx`, no passphrase). `.gitignore` ignores `.env*` (except `.env.example`), `.venv/`, `.idea/` and `__pycache__/`; the eval results and the root `.log` files are committed.
+- **Week 3 RAG redesigned (2026-12-10): `search_filings` over 10-K filings replaces the `search_metrics` glossary.** Reason: a 5-metric glossary fits in the prompt, so RAG would add nothing; 30 filings do not. Design: `docs/superpowers/specs/2026-12-10-10k-rag-design.md` (approved). Plan, 12 tasks: `docs/superpowers/plans/2026-12-10-10k-rag.md`. Key decisions:
+  - Corpus: the 10 stocks (SPY is an ETF, no 10-K), Items 1A (Risk Factors) and 7 (MD&A), FY2021-2023, original 10-K only. `fiscal_year` = year in which the period ends, except periods ending in the first week of January, which belong to the previous year (`filings.edgar.fiscal_year_of`). JNJ's 52/53-week year ends on the Sunday closest to December 31: its FY2021 ended 2022-01-02 and FY2022 ended 2023-01-01; that is the company's own label (AAPL ends in September, MSFT in June, NVDA in late January: its FY2023 runs Feb 2022-Jan 2023; the other 7 in December).
+  - EDGAR: free, no key, `User-Agent` from `SEC_USER_AGENT` in `.env`, ≤ 10 req/s. Only ingestion talks to EDGAR; the extracted text, manifest, chunks and embeddings are frozen in `data/filings/`.
+  - Search library first (`filings.search.search()`, called directly by the retrieval eval), wrapped as an orchestrator tool now and as an MCP server on day 3. pgvector in Docker (port on `127.0.0.1`), with Postgres full-text search for hybrid (RRF, k = 60) and a reranker.
+  - Voyage AI for embeddings and reranking (Anthropic's docs point to it; no Cohere needed). Prices checked 2026-12-10: voyage-4-lite $0.02/M, voyage-4 $0.06/M, rerank-3-lite $0.02/M, rerank-3 $0.05/M, 200M free tokens per model per account (not for the Batch API). No documented spending cap: start without a card; ingestion has a token cap. Estimated cost of the whole RAG week: Voyage $0, Anthropic < $3.
+  - Retrieval eval labeled by verbatim quote (not by section: with filters a section label only measures the filter); end-to-end eval with a `must_mention` judge; injection through a chunk planted at test time. `search_filings` is not in `TRUSTED_TOOLS`.
+  - Demo video questions: XOM 2022 text + return vs SPY; a cross-company question (to be chosen after ingestion, the cybersecurity one does not discriminate); SPY (must say there is no 10-K).
+- **Task 1 done (2026-12-11):** `filings/edgar.py` (CIK per filer: XOM is 34088, Exxon Mobil Corp; `company_tickers.json` now maps XOM to ExxonMobil Holdings Corp, CIK 2115436, without the old filings), `filings/ingest.py download`, `tests/check_filings_edgar.py` 6/6 OK, `data/filings/manifest.json` (30 filings; raw HTML 155 MB in the git-ignored cache). The duplicate check caught JNJ's 52/53-week year (see the rule above). Not committed yet.
+- **Before Task 1 (2026-12-10): plan Task 1 (EDGAR download).** Skeleton `filings/edgar.py` written (signatures, constants, `FilingRef`, TODOs; bodies are Leo's). The CIKs in `TICKERS` are from memory: verify against `https://www.sec.gov/files/company_tickers.json`. Pending in Task 1: `SEC_USER_AGENT` in `.env`/`.env.example`, `tests/check_filings_edgar.py`, the bodies, `filings/ingest.py download`. Possible trap for Task 2: JPM may put its MD&A in the EX-13 exhibit (not verified).
+- `docs/plan.md` in the repo is outdated: Leo's current plan is the Spanish version exported from Claude Docs (with the 10-K RAG). Plan Task 12 syncs it.

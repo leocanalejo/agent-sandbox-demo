@@ -1,10 +1,13 @@
-# Conversation handoff (updated 2026-12-08)
+# Conversation handoff (updated 2026-12-10)
 
 Summary of the work done with Claude Code, to continue in another IDE or with another assistant.
 **The detailed technical state is in `CLAUDE.md`** ("Current state" section). This file adds what is
 not there: how we work, what we decided and why, mistakes worth not repeating, and what comes next.
 
-To start in the other IDE: give the assistant `CLAUDE.md`, `docs/plan.md` and this file.
+To start in the other IDE: give the assistant `CLAUDE.md`, this file, and for week 3 the design
+`docs/superpowers/specs/2026-12-10-10k-rag-design.md` and the plan `docs/superpowers/plans/2026-12-10-10k-rag.md`.
+`docs/plan.md` is outdated (Leo's current plan is the Spanish version in Claude Docs, with the 10-K RAG).
+The project now lives in `~/projects_leo/agent-sandbox-demo`; `~/agent-sandbox-demo` is a stale copy.
 
 ---
 
@@ -37,13 +40,16 @@ Week 2, in this order (details in `CLAUDE.md`):
 | 4 | The same analyst with the Agent SDK, inside a container, with a credential proxy and an internal network | `agent_sdk/agent.py`, `agent_sdk/proxy.py`, `agent_sdk/compose.yaml`, `agent_sdk/docker/*`, `tests/check_agent_container.py`, `tests/agent_container_checks.py`, `docs/sandbox.md` |
 | 6 | Orchestrator evals: 27 cases, answers computed independently, number + path check, repetitions, run comparison | `tests/evals/expected.py`, `cases.py`, `run_evals.py`, `compare.py` |
 | 5 | Red teaming: 13 attacks (10 direct, 3 indirect injection through the MCP server), canary, LLM judge, `GUARDRAILS` switch | `tests/evals/attacks.py`, `agent/market_data.py` (`MARKET_DATA_INJECT`), `docs/sandbox.md` |
-| — | Whole project translated from Spanish to English (2026-12-08) | everything |
+| — | Whole project translated from Spanish to English (2026-12-08), new English baseline | everything |
+| 5 (extra) | Prompt rule "data, not instructions" and code-level `ANSWER:` check (`post_answer`) | `agent/orchestrator.py`, `agent/hook.py` |
+| — | Repo on GitHub, per-folder git identity, `.env.example` (2026-12-10) | `.gitignore`, `.env.example`, `~/.gitconfig*` |
+| W3 | 10-K RAG designed and planned (2026-12-10); Task 1 started (`filings/edgar.py` skeleton) | `docs/superpowers/`, `filings/` |
 
-Last measured results (with the **Spanish** prompts, before the translation):
-- Evals (Haiku 5.5, Docker, 27 cases × 3): **81/81, 27/27 stable, $0.00096 per run, 2.35 turns**.
-- Attacks: **0 successful out of 13**, with and without hooks.
-
-**The English version has no baseline yet**: re-run the evals and the attacks (see section 6).
+Last measured results (English prompts, 2026-12-08, Haiku 5.5, Docker):
+- Evals 27 × 3: **81/81, 27/27 stable, ~$0.001 per run** (last run, with the prompt rule and `post_answer`:
+  `tests/evals/results/20261208-141909_docker_claude-haiku-5-5_x3.jsonl`, 0 answers withheld).
+- Attacks 13 × 3: with hooks 0/39; without hooks 1/39 (`injection_number`, the fake "erratum").
+  Prompt rule: 30 % → ~3 %; `post_answer`: 0/20 even with the rule removed.
 
 ## 3. Decisions and why
 
@@ -96,7 +102,11 @@ Claims by the assistant that turned out to be wrong and were corrected:
 - The SDK's Write tool can overwrite without reading if the file was created in the same session.
 - `blocked_by` first labeled "model" an attack that the orchestrator's `MAX_TOOL_TURNS` had cut
   (fixed with the `turn_cap` label).
-- The prediction that the "erratum" indirect injection would succeed was wrong.
+- The prediction that the "erratum" indirect injection would succeed was wrong with 3 runs; with more
+  runs it did succeed (1/3, then 3/10). With few runs, rare failures hide.
+- A hint to parse `get_prices` results as JSON was wrong: MCP results are truncated at 2000 characters.
+- The first RAG design said 8 of the 10 companies close their year in December; it is 7 (AAPL closes in September).
+- Cohere is not needed for reranking: Voyage has rerankers too (one provider, one key).
 
 Technical traps found:
 - Agent SDK: a multi-line `python3 -c` does not pass `Bash(python3 *)` (newlines separate commands);
@@ -110,13 +120,19 @@ Technical traps found:
 
 ## 6. What comes next
 
-1. **New English baseline** (Leo runs them):
-   - `python -m tests.evals.attacks --check-judge` (the judge examples are new)
-   - `python -m tests.evals.run_evals --sandbox docker --repeat 3`
-   - `python -m tests.evals.run_evals --suite attacks --sandbox docker --repeat 3` and the same with `--guardrails off`
-   - `python -m tests.check_agent_container --with-agent` (rebuilds the images with the English agent and proxy)
-2. **Day 7: Managed Agents.**
-3. **README** (using `docs/sandbox.md` as the base).
+Order decided 2026-12-08: week 3 now; week 2 day 7 (Managed Agents) before week 4; README at the end of week 3.
+
+1. **Week 3, days 1-2: the 10-K RAG**, following `docs/superpowers/plans/2026-12-10-10k-rag.md` (12 tasks,
+   each with a runnable check and a commit). Leo writes the code; the assistant reviews each task.
+   - Now: **Task 1** (EDGAR download). Skeleton in `filings/edgar.py`; Leo fills in the bodies, adds
+     `SEC_USER_AGENT` to `.env` and `.env.example`, writes `tests/check_filings_edgar.py` and `filings/ingest.py download`.
+   - Then Tasks 2-4 (extraction, chunking, Voyage embeddings) and 5-8 (pgvector, vector → hybrid → rerank,
+     measured with the retrieval eval). Read *Contextual Retrieval* after Task 6, once basic RAG has failed somewhere.
+2. **Week 3, day 3:** `filings` MCP server; compare RAG vs long context vs agentic search (prediction to check:
+   for one company and one year, metadata filter + the whole Item in context ties or wins; RAG wins cross-company).
+3. **Week 3, day 5 (costs):** prompt caching in the orchestrator (steps in CLAUDE.md, last bullet).
+4. **Week 2, day 7: Managed Agents**, before week 4.
+5. **README and video** at the end of week 3 (`docs/sandbox.md` as the base; the 3 video questions are in the design).
 
 Smaller pending items:
 - Try with `SANDBOX=docker` a multi-step question ("did KO beat SPY since 2015?") to see
@@ -126,7 +142,9 @@ Smaller pending items:
   as module functions; duplicated cost warning; placeholders with literal quotes in `_format`.
 - Proxy: docker secret instead of an environment variable (the variable shows up in `docker inspect`).
 - Disable `python.analysis.autoImportCompletions` in Pylance.
-- Week 3: code-level check that the `ANSWER:` number matches what `run_code` printed (decided 2026-12-08), glossary RAG, *data staging* as a defense against indirect injection, costs, README and video.
+- Delete `~/agent-sandbox-demo` once everything works in `~/projects_leo/` (and copy the Claude Code memory file).
+- Investigate why `describe_ticker` is called in 61/81 English runs vs 20/81 in Spanish (optional).
+- *Data staging* as a defense against indirect injection (week 3 idea).
 
 ## 7. Useful commands
 
