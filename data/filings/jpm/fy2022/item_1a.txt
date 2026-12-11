@@ -1,0 +1,672 @@
+Item 1A. Risk Factors.
+The following discussion sets forth the material risk factors that could affect JPMorgan Chase’s financial condition and operations. Readers should not consider any descriptions of these factors to be a complete set of all potential risks that could affect the Firm. Any of the risk factors discussed below could by itself, or combined with other factors, materially and adversely affect JPMorgan Chase’s business, results of operations, financial condition, capital position, liquidity, competitive position or reputation, including by materially increasing expenses or decreasing revenues, which could result in material losses or a decrease in earnings.
+Summary
+The principal risk factors that could adversely affect JPMorgan Chase’s business, results of operations, financial condition, capital position, liquidity, competitive position or reputation include:
+•Regulatory risks, including the impact that applicable laws, rules and regulations in the highly-regulated and supervised financial services industry, as well as changes to or in the application, interpretation or enforcement of those laws, rules and regulations, can have on JPMorgan Chase’s business and operations; the ways in which differences in financial services regulation in different jurisdictions or with respect to certain competitors can negatively impact JPMorgan Chase’s business; the penalties and collateral consequences, and higher compliance and operational costs, that JPMorgan Chase may incur when resolving a regulatory investigation; the ways in which less predictable legal and regulatory frameworks in certain countries can negatively impact JPMorgan Chase’s operations and financial results; and the losses that security holders will absorb if JPMorgan Chase were to enter into a resolution.
+•Political risks, including the potential negative effects on JPMorgan Chase’s businesses due to economic uncertainty or instability caused by political developments.
+•Market risks, including the effects that economic and market events and conditions, governmental policies, changes in interest rates and credit spreads, and market fluctuations can have on JPMorgan Chase’s consumer and wholesale businesses and its investment and market-making positions and on JPMorgan Chase’s earnings and its liquidity and capital levels.
+•Credit risks, including potential negative effects from adverse changes in the financial condition of clients, customers, counterparties, custodians and central counterparties; and the potential for losses due to declines in the value of collateral in stressed market conditions or from concentrations of credit and market risk.
+•Liquidity risks, including the risk that JPMorgan Chase’s liquidity could be impaired by market-wide
+illiquidity or disruption, unforeseen liquidity or capital requirements, the inability to sell assets, default by a significant market participant, unanticipated outflows of cash or collateral, or lack of market or customer confidence in JPMorgan Chase; the dependence of JPMorgan Chase & Co. on the cash flows of its subsidiaries; the adverse effects that any downgrade in any of JPMorgan Chase’s credit ratings may have on its liquidity and cost of funding; and potential negative impacts, including litigation risks, associated with the transition to alternative reference rates.
+•Capital risks, including the risk that any failure by or inability of JPMorgan Chase to maintain the required level and composition of capital, or unfavorable changes in applicable capital requirements, could limit JPMorgan Chase’s ability to distribute capital to shareholders or to support its business activities.
+•Operational risks, including risks associated with JPMorgan Chase’s dependence on its operational systems, its ability to maintain appropriately-staffed workforces and the competence, integrity, health and safety of its employees, as well as the systems and employees of third parties, market participants and service providers; the potential negative effects of failing to identify and address operational risks related to the introduction of or changes to products, services and delivery platforms; legal and regulatory risks related to safeguarding personal information; the harm that could be caused by a successful cyber attack affecting JPMorgan Chase or by other extraordinary events; risks associated with JPMorgan Chase’s risk management framework, its models and estimations and associated judgments used in its stress testing and financial statements, and controls over disclosure and financial reporting; and potential adverse effects of failing to comply with heightened regulatory and other standards for the oversight of vendors and other service providers.
+•Strategic risks, including the damage to JPMorgan Chase’s competitive standing and results that could occur if management fails to develop and execute effective business strategies; risks associated with the significant and increasing competition that JPMorgan Chase faces; and the potential adverse impacts of climate change on JPMorgan Chase’s business operations, clients and customers.
+•Conduct risks, including the negative impact that can result from the actions or misconduct of employees, including any failure of employees to conduct themselves in accordance with JPMorgan Chase’s expectations, policies and practices.
+•Reputation risks, including the potential adverse effects on JPMorgan Chase’s relationships with its clients, customers, shareholders, regulators and other stakeholders that could arise from employee misconduct, security breaches, inadequate risk
+9
+Part I
+management, compliance or operational failures, litigation and regulatory investigations, failure to satisfy expectations concerning environmental, social and governance concerns, failure to effectively manage conflicts of interest or to satisfy fiduciary obligations, or other factors that could damage JPMorgan Chase’s reputation.
+•Country risks, including potential impacts on JPMorgan Chase’s businesses from an outbreak or escalation of hostilities between countries or within a country or region; and the potential adverse effects of local economic, political, regulatory and social factors on JPMorgan Chase’s business and revenues in certain countries.
+•People risks, including the criticality of attracting and retaining qualified and diverse employees; and the potential adverse effects of unfavorable changes in immigration or travel policies on JPMorgan Chase’s workforce.
+•Legal risks, including those relating to litigation and regulatory and government investigations.
+The above summary is subject in its entirety to the discussion of the risk factors set forth below.
+Regulatory
+JPMorgan Chase’s businesses are highly regulated, and the laws, rules and regulations that apply to JPMorgan Chase have a significant impact on its business and operations.
+JPMorgan Chase is a financial services firm with operations worldwide. JPMorgan Chase must comply with the laws, rules and regulations that apply to its operations in all of the jurisdictions around the world in which it does business, and financial services firms such as JPMorgan Chase are subject to extensive regulation and supervision.
+The regulation and supervision of JPMorgan Chase significantly affects the way that it conducts its business and structures its operations, and JPMorgan Chase could be required to make changes to its business and operations in response to supervisory expectations or decisions or to new or changed laws, rules and regulations. These types of developments could result in JPMorgan Chase incurring additional costs in connection with complying with applicable laws, rules and regulations, which could reduce its profitability. Furthermore, JPMorgan Chase’s entry into or acquisition of a new business or an increase in its principal investments may require JPMorgan Chase to comply with additional laws, rules, and regulations.
+In response to new and existing laws, rules and regulations and expanded supervision, JPMorgan Chase has in the past been and could in the future be, required to:
+•limit the products and services that it offers
+•reduce the liquidity that it can provide through its market-making activities
+•refrain from engaging in business opportunities that it might otherwise pursue
+•pay higher taxes (including as part of any minimum global tax regime), assessments, levies or other governmental charges, including in connection with the resolution of tax examinations
+•incur losses, including with respect to fraudulent transactions perpetrated against its customers
+•dispose of certain assets, and do so at times or prices that are disadvantageous
+•impose restrictions on certain business activities, or
+•increase the prices that it charges for products and services, which could reduce the demand for them.
+Any failure by JPMorgan Chase to comply with the laws, rules and regulations to which it is subject could result in:
+•increased regulatory and supervisory scrutiny
+•regulatory and governmental enforcement actions
+•the imposition of fines, penalties or other sanctions
+•increased exposure to litigation, or
+•harm to its reputation.
+Differences and inconsistencies in financial services regulation can negatively impact JPMorgan Chase’s businesses, operations and financial results.
+The content and application of laws, rules and regulations affecting financial services firms sometimes vary according to factors such as the size of the firm, the jurisdiction in which it is organized or operates, and other criteria. For example:
+•larger firms such as JPMorgan Chase are often subject to more stringent supervision, regulation and regulatory scrutiny
+•financial technology companies and other non-traditional competitors may not be subject to banking regulation, or may be supervised by a national or state regulatory agency that does not have the same resources or regulatory priorities as the regulatory agencies which supervise more diversified financial services firms, or
+•the financial services regulatory framework in a particular jurisdiction may favor financial institutions that are based in that jurisdiction.
+These types of differences in the regulatory framework can result in JPMorgan Chase losing market share to competitors that are less regulated or not subject to regulation, especially with respect to unregulated financial products.
+There can also be significant differences in the ways that similar regulatory initiatives affecting the financial services industry are implemented in the U.S. and in other countries and regions in which JPMorgan Chase does business. For
+10
+example, when adopting rules that are intended to implement a global regulatory standard, a national regulator may introduce additional or more restrictive requirements, which can create competitive disadvantages for financial services firms, such as JPMorgan Chase, that may be subject to those enhanced regulations.
+In addition, certain national and multi-national bodies and governmental agencies outside the U.S. have adopted laws, rules or regulations that may conflict with or prohibit JPMorgan Chase from complying with laws, rules and regulations to which it is otherwise subject, creating conflict of law issues that also increase its risks of non-compliance in those jurisdictions.
+Legislative and regulatory initiatives outside the U.S. could require JPMorgan Chase to make significant modifications to its operations and legal entity structure in the relevant countries or regions in order to comply with those requirements. These include laws, rules and regulations that have been adopted or proposed relating to:
+•the establishment of locally-based intermediate holding companies or operating subsidiaries
+•requirements to maintain minimum amounts of capital or liquidity in locally-based subsidiaries
+•to implement processes within locally-based subsidiaries to comply with local regulatory requirements
+•the separation (or “ring fencing”) of core banking products and services from markets activities
+•the resolution of financial institutions
+•requirements for executing or settling transactions on exchanges or through central counterparties (“CCPs”)
+•position limits and reporting rules for derivatives
+•governance and accountability regimes
+•conduct of business and control requirements, and
+•restrictions on compensation.
+These types of differences, inconsistencies and conflicts in financial services regulation have required and could in the future require JPMorgan Chase to:
+•divest assets or restructure its operations
+•absorb increased capital and liquidity costs
+•incur higher operational and compliance costs
+•change the prices that it charges for its products and services
+•curtail the products and services that it offers to its customers and clients
+•curtail other business opportunities, including acquisitions or principal investments, that it otherwise would have pursued
+•become subject to regulatory fines, penalties or other sanctions, or
+•incur higher costs for complying with different legal and regulatory frameworks.
+Any or all of these factors could harm JPMorgan Chase’s ability to compete against other firms that are not subject to the same laws, rules and regulations or supervisory oversight, or harm JPMorgan Chase’s businesses, results of operations and profitability.
+Resolving regulatory investigations can subject JPMorgan Chase to significant penalties and collateral consequences, and could result in higher compliance costs or restrictions on its operations.
+JPMorgan Chase is subject to heightened oversight and scrutiny from regulatory authorities in many jurisdictions. JPMorgan Chase has paid significant fines, provided other monetary relief, incurred other penalties and experienced other repercussions in connection with resolving investigations and enforcement actions by governmental agencies. JPMorgan Chase could become subject to similar regulatory or governmental resolutions or other actions in the future, and addressing the requirements of any such resolutions or actions could result in JPMorgan Chase incurring higher operational and compliance costs, including devoting substantial resources to the required remediation, or needing to comply with other restrictions.
+In connection with resolving specific regulatory investigations or enforcement actions, certain regulators have required JPMorgan Chase and other financial institutions to admit wrongdoing with respect to the activities that gave rise to the resolution. These types of admissions can lead to:
+•greater exposure in litigation
+•damage to JPMorgan Chase’s reputation
+•disqualification from doing business with certain clients or customers, or in specific jurisdictions, or
+•other direct and indirect adverse effects.
+Furthermore, U.S. government officials have demonstrated a willingness to bring criminal actions against financial institutions and have required that institutions plead guilty to criminal offenses or admit other wrongdoing in connection with resolving regulatory investigations or enforcement actions. Resolutions of this type can have significant collateral consequences for the subject financial institution, including:
+•loss of clients, customers and business
+•restrictions on offering certain products or services, and
+•losing permission to operate certain businesses, either temporarily or permanently.
+JPMorgan Chase expects that:
+11
+Part I
+•it and other financial services firms will continue to be subject to heightened regulatory scrutiny and governmental investigations and enforcement actions
+•governmental authorities will continue to require that financial institutions be penalized for actual or deemed violations of law with formal and punitive enforcement actions, including the imposition of significant monetary and other sanctions, rather than resolving these matters through informal supervisory actions; and
+•governmental authorities will be more likely to pursue formal enforcement actions and resolutions against JPMorgan Chase to the extent that it has previously been subject to other governmental investigations or enforcement actions.
+If JPMorgan Chase fails to meet the requirements of any resolution of a governmental investigation or enforcement action, or to maintain risk and control processes that meet the heightened standards and expectations of its regulators, it could be required to, among other things:
+•enter into further resolutions of investigations or enforcement actions
+•pay additional regulatory penalties or enter into judgments, or
+•accept material regulatory restrictions on, or changes in the management of, its businesses.
+In these circumstances, JPMorgan Chase could also become subject to other sanctions, or to prosecution or civil litigation with respect to the conduct that gave rise to an investigation or enforcement action.
+JPMorgan Chase’s operations and financial results can be negatively impacted in countries with less predictable legal and regulatory frameworks.
+JPMorgan Chase conducts existing and new business in certain countries in which the application of the rule of law is inconsistent or less predictable, including with respect to:
+•the absence of a statutory or regulatory basis or guidance for engaging in specific types of business or transactions
+•conflicting or ambiguous laws, rules and regulations, or the inconsistent application or interpretation of existing laws, rules and regulations
+•uncertainty concerning the enforceability of contractual, intellectual property or other obligations
+•difficulty in competing in economies in which the government controls or protects all or a portion of the local economy or specific businesses, or where graft or corruption may be pervasive
+•the threat of regulatory investigations, civil litigations or criminal prosecutions that are arbitrary or otherwise contrary to established legal principles in other parts of the world, and
+•the termination of licenses required to operate in the local market or the suspension of business relationships with governmental bodies.
+If the application of the laws, rules and regulations in any country is susceptible to producing inconsistent or unexpected outcomes, this can create a more difficult environment in which JPMorgan Chase conducts its business and could negatively affect JPMorgan Chase’s operations and reduce its earnings with respect to that country. For example, conducting business could require JPMorgan Chase to devote significant additional resources to understanding, and monitoring changes in, local laws, rules and regulations, as well as structuring its operations to comply with local laws, rules and regulations and implementing and administering related internal policies and procedures.
+There can be no assurance that JPMorgan Chase will always be successful in its efforts to fully understand and to conduct its business in compliance with the laws, rules and regulations of all of the jurisdictions in which it operates, and the risk of non-compliance can be greater in countries that have less predictable legal and regulatory frameworks.
+Requirements for the orderly resolution of JPMorgan Chase could result in JPMorgan Chase having to restructure or reorganize its businesses and could increase its funding or operational costs or curtail its businesses.
+JPMorgan Chase is required under Federal Reserve and FDIC rules to prepare and submit periodically to those agencies a detailed plan for rapid and orderly resolution in bankruptcy, without extraordinary government support, in the event of material financial distress or failure. The agencies’ evaluation of JPMorgan Chase’s resolution plan may change, and the requirements for resolution plans may be modified from time to time. Any such determinations or modifications could result in JPMorgan Chase needing to make changes to its legal entity structure or to certain internal or external activities, which could increase its funding or operational costs, or hamper its ability to serve clients and customers.
+If the Federal Reserve and the FDIC were both to determine that a resolution plan submitted by JPMorgan Chase has deficiencies, they could jointly impose more stringent capital, leverage or liquidity requirements or restrictions on JPMorgan Chase’s growth, activities or operations. The agencies could also require that JPMorgan Chase restructure, reorganize or divest assets or businesses in ways that could materially and adversely affect JPMorgan Chase’s operations and strategy.
+Holders of JPMorgan Chase & Co.’s debt and equity securities will absorb losses if it were to enter into a resolution.
+Federal Reserve rules require that JPMorgan Chase & Co. (the “Parent Company”) maintain minimum levels of unsecured external long-term debt and other loss-
+12
+absorbing capacity with specific terms (“eligible LTD”) for purposes of recapitalizing JPMorgan Chase’s operating subsidiaries if the Parent Company were to enter into a resolution either:
+•in a bankruptcy proceeding under Chapter 11 of the U.S. Bankruptcy Code, or
+•in a receivership administered by the FDIC under Title II of the Dodd-Frank Act (“Title II”).
+If the Parent Company were to enter into a resolution, holders of eligible LTD and other debt and equity securities of the Parent Company will absorb the losses of the Parent Company and its subsidiaries.
+The preferred “single point of entry” strategy under JPMorgan Chase’s resolution plan contemplates that only the Parent Company would enter bankruptcy proceedings. JPMorgan Chase’s subsidiaries would be recapitalized, as needed, so that they could continue normal operations or subsequently be divested or wound down in an orderly manner. As a result, the Parent Company’s losses and any losses incurred by its subsidiaries would be imposed first on holders of the Parent Company’s equity securities and thereafter on its unsecured creditors, including holders of eligible LTD and other debt securities. Claims of holders of those securities would have a junior position to the claims of creditors of JPMorgan Chase’s subsidiaries and to the claims of priority (as determined by statute) and secured creditors of the Parent Company.
+Accordingly, in a resolution of the Parent Company in bankruptcy, holders of eligible LTD and other debt securities of the Parent Company would realize value only to the extent available to the Parent Company as a shareholder of JPMorgan Chase Bank, N.A. and its other subsidiaries, and only after any claims of priority and secured creditors of the Parent Company have been fully repaid.
+The FDIC has similarly indicated that a single point of entry recapitalization model could be a desirable strategy to resolve a systemically important financial institution, such as the Parent Company, under Title II. However, the FDIC has not formally adopted a single point of entry resolution strategy.
+If the Parent Company were to approach, or enter into, a resolution, none of the Parent Company, the Federal Reserve or the FDIC is obligated to follow JPMorgan Chase’s preferred resolution strategy, and losses to holders of eligible LTD and other debt and equity securities of the Parent Company, under whatever strategy is ultimately followed, could be greater than they might have been under JPMorgan Chase’s preferred strategy.
+Political
+Economic uncertainty or instability caused by political developments can negatively impact JPMorgan Chase’s businesses.
+Political developments in the U.S. and other countries can cause uncertainty in the economic environment and market conditions in which JPMorgan Chase operates its businesses. Certain governmental policy initiatives, as well as heightened geopolitical tensions, could significantly affect U.S. and global economic growth and cause higher volatility in the financial markets, including:
+•monetary policies and actions taken by the Federal Reserve and other central banks or governmental authorities, including any sustained large-scale asset purchases or any suspension or reversal of those actions
+•fiscal policies, including with respect to taxation and spending
+•actions that governments take or fail to take in response to the effects of health emergencies, the spread of infectious diseases, epidemics or pandemics, as well as the effectiveness of any actions taken
+•governmental actions or initiatives relating to climate risk, or more generally, the impact of business activities on environmental, social and governance (“ESG”) matters, and the management of climate and ESG-related risks
+•isolationist foreign policies
+•an outbreak or escalation of hostilities, or other geopolitical instabilities
+•economic or financial sanctions
+•the implementation of tariffs and other protectionist trade policies, or
+•other governmental policies or actions adopted or taken in response to political or social pressures.
+These types of political developments, and uncertainty about the possible outcomes of these developments, could:
+•erode investor confidence in the U.S. economy and financial markets, which could potentially undermine the status of the U.S. dollar as a safe haven currency
+•provoke retaliatory countermeasures by other countries and otherwise heighten tensions in regulatory, enforcement or diplomatic relations
+•lead to the withdrawal of government support for agencies and enterprises such as the U.S. Federal National Mortgage Association and the U.S. Federal Home Loan Mortgage Corporation (together, the “U.S. GSEs”)
+•increase concerns about whether the U.S. government will be funded, and its outstanding debt serviced, at any particular time
+13
+Part I
+•result in periodic shutdowns of the U.S. government or governments in other countries
+•increase investor reliance on actions by the Federal Reserve or other central banks, or influence investor perceptions concerning government support of sectors of the economy or the economy as a whole
+•adversely affect the financial condition or credit ratings of clients and counterparties with which JPMorgan Chase does business, or
+•cause JPMorgan Chase to refrain from engaging in business opportunities that it might otherwise pursue.
+These factors could lead to:
+•slower growth rates, rising inflation or recession
+•greater market volatility
+•a contraction of available credit and the widening of credit spreads
+•erosion of adequate risk premium on certain financial assets
+•diminished investor and consumer confidence
+•lower investment growth
+•large-scale sales of government debt and other debt and equity securities in the U.S. and other countries
+•reduced commercial activity among trading partners
+•the potential for a currency redenomination by a particular country
+•the possible departure of a country from, or the dissolution of, a political or economic alliance or treaty
+•potential expropriation or nationalization of assets, or
+•other market dislocations, including the spread of unfavorable economic conditions from a particular country or region to other countries or regions.
+Any of these potential outcomes could cause JPMorgan Chase to suffer losses on its market-making positions or in its investment portfolio, reduce its liquidity and capital levels, increase the allowance for credit losses or lead to higher net charge offs, hamper its ability to deliver products and services to its clients and customers, and weaken its results of operations and financial condition.
+JPMorgan Chase's business and results of operations may also be adversely affected by actions or initiatives by national, state or local governmental authorities that:
+•seek to discourage financial institutions from doing business with companies engaged in certain industries, or conversely, to penalize financial institutions that elect not to do business with such companies, or
+•mandate specific business practices that companies operating in the relevant jurisdiction must adopt.
+Because governmental policies in one jurisdiction may differ or conflict with those in other jurisdictions, JPMorgan Chase may face negative consequences regardless of the course of action it takes or elects not to take, including:
+•restrictions or prohibitions on doing business within a particular jurisdiction, or with governmental entities in a jurisdiction
+•the threat of enforcement actions, including under antitrust or other anti-competition laws, rules and regulations, and
+•harm to its reputation arising from public criticism, including from politicians, activists and other stakeholders.
+In addition, JPMorgan Chase's relationships or ability to transact with clients and customers, and with governmental or regulatory bodies in jurisdictions in which JPMorgan Chase does business, could be adversely affected if its decisions with respect to doing business with companies in certain sensitive industries are perceived to harm those companies or to align with particular political viewpoints. Furthermore, JPMorgan Chase's participation in or association with certain social and environmental industry groups or initiatives could be viewed by activists or governmental authorities as boycotting or other discriminatory business behavior.
+Market
+Economic and market events and conditions can materially affect JPMorgan Chase’s businesses and investment and market-making positions.
+JPMorgan Chase’s results of operations can be negatively affected by adverse changes in any of the following:
+•investor, consumer and business sentiment
+•events that reduce confidence in the financial markets
+•inflation, deflation or recession
+•high unemployment or, conversely, a tightening labor market
+•the availability and cost of capital, liquidity and credit
+•levels and volatility of interest rates, credit spreads and market prices for currencies, equities and commodities, and the duration of any changes in levels or volatility
+•the economic effects of an outbreak or escalation of hostilities, terrorism or other geopolitical instabilities, cyber attacks, climate change, natural disasters, severe weather conditions, health emergencies, the spread of infectious diseases, epidemics or pandemics or other extraordinary events beyond JPMorgan Chase’s control, and
+•the strength of the U.S. and global economies.
+All of these are affected by global economic, market and political events and conditions, as well as regulatory restrictions.
+14
+In addition, JPMorgan Chase’s investment portfolio and market-making businesses can suffer losses due to unanticipated market events, including:
+•severe declines in asset values
+•unexpected credit events
+•unforeseen events or conditions that may cause previously uncorrelated factors to become correlated (and vice versa)
+•the inability to effectively hedge market and other risks related to market-making and investment portfolio positions, or
+•other market risks that may not have been appropriately taken into account in the development, structuring or pricing of a financial instrument.
+If JPMorgan Chase experiences significant losses in its investment portfolio or from market-making activities, this could reduce JPMorgan Chase’s profitability and its liquidity and capital levels, and thereby constrain the growth of its businesses.
+JPMorgan Chase’s consumer businesses can be negatively affected by adverse economic conditions and governmental policies.
+JPMorgan Chase’s consumer businesses are particularly affected by U.S. and global economic conditions, including:
+•personal and household income distribution
+•unemployment or underemployment
+•prolonged periods of exceptionally low or high interest rates
+•housing prices
+•the level of inflation and its effect on prices for goods and services
+•consumer and small business confidence levels, and
+•changes in consumer spending or in the level of consumer debt.
+Heightened levels of unemployment or underemployment that result in reduced personal and household income could negatively affect consumer credit performance to the extent that consumers are less able to service their debts. In addition, sustained low growth, low or negative interest rates, inflationary pressures or recessionary conditions could diminish customer demand for the products and services offered by JPMorgan Chase’s consumer businesses.
+Adverse economic conditions could also lead to an increase in delinquencies, additions to the allowance for credit losses and higher net charge-offs, which can reduce JPMorgan Chase’s earnings. These consequences could be significantly worse in certain geographies and industry segments where declining industrial or manufacturing activity has resulted in or could result in higher levels of unemployment, or where high levels of consumer debt, such as outstanding
+student loans, could impair the ability of customers to pay their other consumer loan obligations.
+JPMorgan Chase’s earnings from its consumer businesses could also be adversely affected by governmental policies and actions that affect consumers, including:
+•policies and initiatives relating to medical insurance, education, immigration, employment status and housing, and
+•policies aimed at the economy more broadly, such as higher taxes and increased regulation which could result in reductions in consumer disposable income.
+Unfavorable market and economic conditions can have an adverse effect on JPMorgan Chase’s wholesale businesses.
+In JPMorgan Chase’s wholesale businesses, market and economic factors can affect the volume of transactions that JPMorgan Chase executes for its clients or for which it advises clients, and, therefore, the revenue that JPMorgan Chase receives from those transactions. These factors can also influence the willingness of other financial institutions and investors to participate in capital markets transactions that JPMorgan Chase manages, such as loan syndications or securities underwriting. Furthermore, if a significant and sustained deterioration in market conditions were to occur, the profitability of JPMorgan Chase’s capital markets businesses, including its loan syndication, securities underwriting and leveraged lending activities, could be reduced to the extent that those businesses:
+•earn less fee revenue due to lower transaction volumes, including when clients are unwilling or unable to refinance their outstanding debt obligations in unfavorable market conditions, or
+•dispose of portions of credit commitments at a loss, or hold larger residual positions in credit commitments that cannot be sold at favorable prices.
+An adverse change in market conditions in particular segments of the economy, such as a sudden and severe downturn in oil and gas prices or an increase in commodity prices, or sustained changes in consumer behavior that affect specific economic sectors, could have a material adverse effect on clients of JPMorgan Chase whose operations or financial condition are directly or indirectly dependent on the health or stability of those market segments or economic sectors, as well as clients that are engaged in related businesses. JPMorgan Chase could incur credit losses on its loans and other credit commitments to clients that operate in, or are dependent on, any sector of the economy that is under stress.
+The fees that JPMorgan Chase earns from managing client assets or holding assets under custody for clients could be diminished by declining asset values or other adverse macroeconomic conditions. For example, higher interest rates or a downturn in financial markets could affect the valuations of client assets that JPMorgan Chase manages or
+15
+Part I
+holds under custody, which, in turn, could affect JPMorgan Chase’s revenue from fees that are based on the amount of assets under management or custody. Similarly, adverse macroeconomic or market conditions could prompt outflows from JPMorgan Chase funds or accounts, or cause clients to invest in products that generate lower revenue. Substantial and unexpected withdrawals from a JPMorgan Chase fund can also hamper the investment performance of the fund, particularly if the outflows create the need for the fund to dispose of fund assets at disadvantageous times or prices, and could lead to further withdrawals based on the weaker investment performance.
+An economic downturn or sustained changes in consumer behavior that results in shifts in consumer and business spending could also have a negative impact on certain of JPMorgan Chase’s wholesale clients, and thereby diminish JPMorgan Chase’s earnings from its wholesale operations. For example, the businesses of certain of JPMorgan Chase’s wholesale clients are dependent on consistent streams of rental income from commercial real estate properties which are owned or being built by those clients. Sustained adverse economic conditions could result in reductions in the rental cash flows that owners or developers receive from their tenants which, in turn, could depress the values of the properties and impair the ability of borrowers to service or refinance their commercial real estate loans. These consequences could result in JPMorgan Chase experiencing increases in the allowance for credit losses, higher delinquencies, defaults and charge-offs within its commercial real estate loan portfolio and incurring higher costs for servicing a larger volume of delinquent loans in that portfolio, thereby reducing JPMorgan Chase’s earnings from its wholesale businesses.
+Changes in interest rates and credit spreads can adversely affect JPMorgan Chase’s earnings, its liquidity or its capital levels.
+When interest rates are high or increasing, JPMorgan Chase can generally be expected to earn higher net interest income. However, higher interest rates can also lead to:
+•fewer originations of commercial and residential real estate loans
+•losses on underwriting exposures or incremental client-specific downgrades, or increases in the allowance for credit losses and net charge-offs due to higher financing costs for clients
+•the loss of deposits, particularly if customers withdraw deposits because they believe that interest rates offered by JPMorgan Chase are lower than those of competitors or if JPMorgan Chase makes incorrect assumptions about depositor behavior
+•losses on available-for-sale (“AFS”) securities held in the investment securities portfolio
+•lower net interest income if central banks introduce interest rate increases more quickly than anticipated
+and this results in a misalignment in the pricing of short-term and long-term borrowings
+•less liquidity in the financial markets, and
+•higher funding costs.
+All of these outcomes could adversely affect JPMorgan Chase’s earnings or its liquidity and capital levels. Higher interest rates can also negatively affect the payment performance on loans within JPMorgan Chase’s consumer and wholesale loan portfolios that are linked to variable interest rates. If borrowers of variable rate loans are unable to afford higher interest payments, those borrowers may reduce or stop making payments, thereby causing JPMorgan Chase to incur losses and increased operational costs related to servicing a higher volume of delinquent loans.
+On the other hand, a low or negative interest rate environment may cause:
+•net interest margins to be compressed, which could reduce the amounts that JPMorgan Chase earns on its investment securities portfolio to the extent that it is unable to reinvest contemporaneously in higher-yielding instruments
+•unanticipated or adverse changes in depositor behavior, which could negatively affect JPMorgan Chase’s broader asset and liability management strategy, and
+•a reduction in the value of JPMorgan Chase’s mortgage servicing rights (“MSRs”) asset, thereby decreasing revenues.
+When credit spreads widen, it becomes more expensive for JPMorgan Chase to borrow. JPMorgan Chase’s credit spreads may widen or narrow not only in response to events and circumstances that are specific to JPMorgan Chase but also as a result of general economic and geopolitical events and conditions. Changes in JPMorgan Chase’s credit spreads will affect, positively or negatively, JPMorgan Chase’s earnings on certain liabilities, such as derivatives, that are recorded at fair value.
+JPMorgan Chase’s results may be materially affected by market fluctuations and significant changes in the value of financial instruments.
+The value of securities, derivatives and other financial instruments which JPMorgan Chase owns or in which it makes markets can be materially affected by market fluctuations. Market volatility, illiquid market conditions and other disruptions in the financial markets may make it extremely difficult to value certain financial instruments. Subsequent valuations of financial instruments in future periods, in light of factors then prevailing, may result in significant changes in the value of these instruments. In addition, at the time of any disposition of these financial instruments, the price that JPMorgan Chase ultimately realizes will depend on the demand and liquidity in the market at that time and may be materially lower than their
+16
+current fair value. Any of these factors could cause a decline in the value of financial instruments that JPMorgan Chase owns or in which it makes markets, which may have an adverse effect on JPMorgan Chase’s results of operations.
+JPMorgan Chase’s risk management and monitoring processes, including its stress testing framework, seek to quantify and manage JPMorgan Chase’s exposure to more extreme market moves. However, JPMorgan Chase’s hedging and other risk management strategies may not be effective, and it could incur significant losses, if extreme market events were to occur.
+Credit
+JPMorgan Chase can be negatively affected by adverse changes in the financial condition of clients, counterparties, custodians and CCPs.
+JPMorgan Chase routinely executes transactions with clients and counterparties such as corporations, financial institutions, asset managers, hedge funds, securities exchanges and government entities within and outside the U.S. Many of these transactions expose JPMorgan Chase to the credit risk of its clients and counterparties, and can involve JPMorgan Chase in disputes and litigation if a client or counterparty defaults. JPMorgan Chase can also be subject to losses or liability where a financial institution that it has appointed to provide custodial services for client assets or funds becomes insolvent as a result of fraud or the failure to abide by existing laws and obligations, or where clients are unable to access assets held by JPMorgan Chase as custodian due to governmental actions or other factors.
+A default by, or the financial or operational failure of, a CCP through which JPMorgan Chase executes contracts would require JPMorgan Chase to replace those contracts, thereby increasing its operational costs and potentially resulting in losses. In addition, JPMorgan Chase can be exposed to losses if a member of a CCP in which JPMorgan Chase is also a member defaults on its obligations to the CCP because of requirements that each member of the CCP absorb a portion of those losses. Furthermore, JPMorgan Chase can be subject to bearing its share of non-default losses incurred by a CCP, including losses from custodial, settlement or investment activities or due to cyber or other security breaches.
+As part of its clearing services activities, JPMorgan Chase is exposed to the risk of nonperformance by its clients, which it seeks to mitigate by requiring clients to provide adequate collateral. JPMorgan Chase is also exposed to intra-day credit risk of its clients in connection with providing cash management, clearing, custodial and other transaction services to those clients. If a client for which JPMorgan Chase provides these services becomes bankrupt or insolvent, JPMorgan Chase may incur losses, become involved in disputes and litigation with one or more CCPs, the client’s bankruptcy estate and other creditors, or be subject to regulatory investigations. All of the foregoing events can increase JPMorgan Chase’s operational and
+litigation costs, and JPMorgan Chase may suffer losses to the extent that any collateral that it has received is insufficient to cover those losses.
+Transactions with government entities, including national, state, provincial, municipal and local authorities, can expose JPMorgan Chase to enhanced sovereign, credit, operational and reputation risks. Government entities may, among other things, claim that actions taken by government officials were beyond the legal authority of those officials or repudiate transactions authorized by a previous incumbent government. These types of actions have in the past caused, and could in the future cause, JPMorgan Chase to suffer losses or hamper its ability to conduct business in the relevant jurisdiction.
+In addition, local laws, rules and regulations could limit JPMorgan Chase’s ability to resolve disputes and litigation in the event of a counterparty default or unwillingness to make previously agreed-upon payments, which could subject JPMorgan Chase to losses.
+Disputes may arise with counterparties to derivatives contracts with regard to the terms, the settlement procedures or the value of underlying collateral. The disposition of those disputes could cause JPMorgan Chase to incur unexpected transaction, operational and legal costs, or result in credit losses. These consequences can also impair JPMorgan Chase’s ability to effectively manage its credit risk exposure from its market activities, or cause harm to JPMorgan Chase’s reputation.
+The financial or operational failure of a significant market participant, such as a major financial institution or a CCP, or concerns about the creditworthiness of such a market participant or its ability to fulfill its obligations, can cause substantial and cascading disruption within the financial markets, including in circumstances where coordinated action by multiple other market participants is required to address the failure or disruption. JPMorgan Chase’s businesses could be significantly disrupted by such an event, particularly if it leads to other market participants incurring significant losses, experiencing liquidity issues or defaulting, and JPMorgan Chase is likely to have significant interrelationships with, and credit exposure to, such a significant market participant.
+JPMorgan Chase may suffer losses if the value of collateral declines in stressed market conditions.
+During periods of market stress or illiquidity, JPMorgan Chase’s credit risk may be further increased when:
+•JPMorgan Chase fails to realize the fair value of the collateral it holds
+•collateral is liquidated at prices that are not sufficient to recover the full amount owed to it, or
+•counterparties are unable to post collateral, whether for operational or other reasons.
+Furthermore, disputes with counterparties concerning the valuation of collateral may increase in times of significant
+17
+Part I
+market stress, volatility or illiquidity, and JPMorgan Chase could suffer losses during these periods if it is unable to realize the fair value of collateral or to manage declines in the value of collateral.
+JPMorgan Chase could incur significant losses arising from concentrations of credit and market risk.
+JPMorgan Chase is exposed to greater credit and market risk to the extent that groupings of its clients or counterparties:
+•engage in similar or related businesses, or in businesses in related industries
+•do business in the same geographic region, or
+•have business profiles, models or strategies that could cause their ability to meet their obligations to be similarly affected by changes in economic conditions.
+For example, a significant deterioration in the credit quality of one of JPMorgan Chase’s borrowers or counterparties could lead to concerns about the creditworthiness of other borrowers or counterparties in similar, related or dependent industries. This type of interrelationship could exacerbate JPMorgan Chase’s credit, liquidity and market risk exposure and potentially cause it to incur losses, including fair value losses in its market-making businesses and investment portfolios. In addition, JPMorgan Chase may be required to increase the allowance for credit losses with respect to certain clients or industries in order to align with directives or expectations of its banking regulators.
+Similarly, challenging economic conditions that affect a particular industry or geographic area could lead to concerns about the credit quality of JPMorgan Chase’s borrowers or counterparties not only in that particular industry or geography but in related or dependent industries, wherever located. These conditions could also heighten concerns about the ability of customers of JPMorgan Chase’s consumer businesses who live in those areas or work in those affected industries or related or dependent industries to meet their obligations to JPMorgan Chase. JPMorgan Chase regularly monitors various segments of its credit and market risk exposures to assess the potential risks of concentration or contagion, but its ability to diversify or hedge its exposure against those risks may be limited.
+JPMorgan Chase’s consumer businesses can also be harmed by an excessive expansion of consumer credit by bank or non-bank competitors. Heightened competition for certain types of consumer loans could prompt industry-wide reactions such as significant reductions in the pricing or margins of those loans or the making of loans to less-creditworthy borrowers. If large numbers of consumers subsequently default on their loans, whether due to weak credit profiles, an economic downturn or other factors, this could impair their ability to repay obligations owed to JPMorgan Chase and result in higher charge-offs and other credit-related losses. More broadly, widespread defaults on consumer debt could lead to recessionary conditions in the
+U.S. economy, and JPMorgan Chase’s consumer businesses may earn lower revenues in such an environment.
+If JPMorgan Chase is unable to reduce positions effectively during a market dislocation, this can increase both the market and credit risks associated with those positions and the level of risk-weighted-assets (“RWA”) that JPMorgan Chase holds on its balance sheet. These factors could adversely affect JPMorgan Chase’s capital position, funding costs and the profitability of its businesses.
+Liquidity
+JPMorgan Chase’s ability to operate its businesses could be impaired if its liquidity is constrained.
+JPMorgan Chase’s liquidity could be impaired at any given time by factors such as:
+•market-wide illiquidity or disruption
+•unforeseen liquidity or capital requirements, including as a result of changes in laws, rules and regulations
+•inability to sell assets, or to sell assets at favorable times or prices
+•default by a CCP or other significant market participant
+•unanticipated outflows of cash or collateral
+•unexpected loss of consumer deposits or higher than anticipated draws on lending-related commitments, and
+•lack of market or customer confidence in JPMorgan Chase or financial institutions in general.
+A reduction in JPMorgan Chase’s liquidity may be caused by events over which it has little or no control. For example, periods of market stress, low investor confidence and significant market illiquidity could result in higher funding costs for JPMorgan Chase and could limit its access to some of its traditional sources of liquidity.
+JPMorgan Chase may need to raise funding from alternative sources if its access to stable and lower-cost sources of funding, such as deposits and borrowings from Federal Home Loan Banks, is reduced. Alternative sources of funding could be more expensive or limited in availability. JPMorgan Chase’s funding costs could also be negatively affected by actions that JPMorgan Chase may take in order to:
+•satisfy applicable liquidity coverage ratio and net stable funding ratio requirements
+•address obligations under its resolution plan, or
+•satisfy regulatory requirements in jurisdictions outside the U.S. relating to the pre-positioning of liquidity in subsidiaries that are material legal entities.
+More generally, if JPMorgan Chase fails to effectively manage its liquidity, this could constrain its ability to fund or invest in its businesses and subsidiaries, and thereby adversely affect its results of operations.
+18
+JPMorgan Chase & Co. is a holding company and depends on the cash flows of its subsidiaries to make payments on its outstanding securities.
+JPMorgan Chase & Co. is a holding company that holds the stock of JPMorgan Chase Bank, N.A. and an intermediate holding company, JPMorgan Chase Holdings LLC (the “IHC”). The IHC in turn generally holds the stock of JPMorgan Chase’s subsidiaries other than JPMorgan Chase Bank, N.A. and its subsidiaries. The IHC also owns other assets and provides intercompany lending to the holding company.
+The holding company is obligated to contribute to the IHC substantially all the net proceeds received from securities issuances (including issuances of senior and subordinated debt securities and of preferred and common stock).
+The ability of JPMorgan Chase Bank, N.A. and the IHC to make payments to the holding company is also limited. JPMorgan Chase Bank, N.A. is subject to regulatory restrictions on its dividend distributions, as well as capital adequacy requirements, such as the Supplementary Leverage Ratio (“SLR”), and liquidity requirements and other regulatory restrictions on its ability to make payments to the holding company. The IHC is prohibited from paying dividends or extending credit to the holding company if certain capital or liquidity thresholds are breached or if limits are otherwise imposed by JPMorgan Chase’s management or Board of Directors.
+As a result of these arrangements, the ability of the holding company to make various payments is dependent on its receiving dividends from JPMorgan Chase Bank, N.A. and dividends and borrowings from the IHC. These limitations could affect the holding company’s ability to:
+•pay interest on its debt securities
+•pay dividends on its equity securities
+•redeem or repurchase outstanding securities, and
+•fulfill its other payment obligations.
+These arrangements could also result in the holding company seeking protection under bankruptcy laws or otherwise entering into resolution proceedings at a time earlier than would have been the case absent the existence of the capital and liquidity thresholds to which the IHC is subject.
+Reductions in JPMorgan Chase’s credit ratings may adversely affect its liquidity and cost of funding.
+JPMorgan Chase & Co. and certain of its principal subsidiaries are rated by credit rating agencies. Rating agencies evaluate general, firm-specific and industry-specific factors when determining credit ratings for a particular financial institution, including:
+•expected future profitability
+•risk management practices
+•legal expenses
+•ratings differentials between bank holding companies and their bank and non-bank subsidiaries
+•regulatory developments
+•assumptions about government support, and
+•economic and geopolitical developments.
+JPMorgan Chase closely monitors and manages, to the extent that it is able, factors that could influence its credit ratings. However, there is no assurance that JPMorgan Chase’s credit ratings will not be lowered in the future. Furthermore, any such downgrade could occur at times of broader market instability when JPMorgan Chase’s options for responding to events may be more limited and general investor confidence is low.
+A reduction in JPMorgan Chase’s credit ratings could curtail JPMorgan Chase’s business activities and reduce its profitability in a number of ways, including:
+•reducing its access to capital markets
+•materially increasing its cost of issuing and servicing securities
+•triggering additional collateral or funding requirements, and
+•decreasing the number of investors and counterparties that are willing or permitted to do business with or lend to JPMorgan Chase.
+Any rating reduction could also increase the credit spreads charged by the market for taking credit risk on JPMorgan Chase & Co. and its subsidiaries. This could, in turn, adversely affect the value of debt and other obligations of JPMorgan Chase & Co. and its subsidiaries.
+The transition to alternative reference rates could expose JPMorgan Chase to operational risks or litigation and other disputes.
+Regulators, industry bodies and other market participants in the U.S. and other countries continue to engage in initiatives to introduce and encourage the use of alternative reference rates to replace certain interest rate indices that are deemed to be “benchmarks”, and certain of these alternative rates have gained or are gaining acceptance among market participants. However, there is no assurance that:
+•any of these new rates will be similar to, or produce the economic equivalent of, the benchmarks that they seek to replace
+•arrangements by market participants to prepare for the discontinuation of certain benchmarks and the transition to alternative reference rates will be fully effective, or
+•a particular alternative reference rate will be widely accepted by market participants, or that market acceptance of that rate will not be hindered by the introduction of other reference rates.
+19
+Part I
+For example, vast amounts of loans, mortgages, securities, derivatives and other financial instruments are still linked to the London Interbank Offered Rate (“LIBOR”) benchmark, and significant progress has been made by regulators, industry bodies and market participants to introduce and implement the Secured Overnight Financing Rate (“SOFR”) as a replacement rate for U.S. dollar LIBOR. However, if market participants have not implemented effective operational and other arrangements to address the transition from U.S. dollar LIBOR to SOFR, this could result in dislocation in the financial markets, volatility in the pricing of securities, derivatives and other instruments, and the suppression of capital markets activities, all of which could have a negative impact on JPMorgan Chase’s results of operations and on U.S. dollar LIBOR-linked securities, credit or other instruments which are issued, funded, serviced or held by JPMorgan Chase.
+JPMorgan Chase could also become involved in litigation and other types of disputes with clients, customers, counterparties and investors as a consequence of the transition from U.S. dollar LIBOR and other benchmark rates to replacement rates, including claims that JPMorgan Chase has:
+•treated clients, customers, counterparties or investors unfairly, or caused them to experience losses, higher financing costs or lower returns on investments
+•failed to appropriately communicate the effects of the transition from benchmark rates on the products that JPMorgan Chase has sold to its clients and customers, or failed to disclose purported conflicts of interest
+•made inappropriate product recommendations to or investments on behalf of its clients, or sold products that did not serve their intended purpose, in connection with the transition from benchmark rates
+•engaged in anti-competitive behavior, or in the manipulation of markets or specific benchmarks, in connection with the discontinuation of or transition from benchmark rates, or
+•disadvantaged clients, customers, counterparties or investors when interpreting or making determinations under the terms of agreements or financial instruments.
+These types of claims could subject JPMorgan Chase to higher legal expenses and operational costs, require it to pay significant amounts in connection with resolving litigation and other disputes, and harm its reputation.
+Capital
+Maintaining the required level and composition of capital may impact JPMorgan Chase’s ability to support business activities, meet evolving regulatory requirements and distribute capital to shareholders.
+JPMorgan Chase is subject to various regulatory capital requirements, including leverage- and risk-based capital requirements. In addition, as a Globally Systemically
+Important Bank (“GSIB”), JPMorgan Chase is required to hold additional capital buffers, including a GSIB surcharge, a Stress Capital Buffer (“SCB”), and a countercyclical buffer, each of which is reassessed at least annually. The amount of capital that JPMorgan Chase is required to hold in order to satisfy these leverage-and risk-based requirements could increase at any given time due to factors such as:
+•actions by banking regulators, including changes in laws, rules, and regulations
+•actions taken by the Federal Reserve or the U.S. government in response to the economic effects of systemic events, such as the actions taken in response to the COVID-19 pandemic which led to an expansion of the Federal Reserve balance sheet, growth in deposits held by JPMorgan Chase and other U.S. financial institutions and, consequently, an increase in leverage exposure and the GSIB surcharge
+•changes in the composition of JPMorgan Chase’s balance sheet or developments that could increase RWA, such as increased market risk, customer delinquencies, client credit rating downgrades or other factors, and
+•increases in estimated stress losses as determined by the Federal Reserve under the Comprehensive Capital Analysis and Review, which could increase JPMorgan Chase’s SCB.
+Any failure by or inability of JPMorgan Chase to maintain the required level and composition of capital, or unfavorable changes in applicable capital requirements, could have an adverse impact on JPMorgan Chase’s shareholders, such as:
+•reducing the amount of common stock that JPMorgan Chase is permitted to repurchase
+•requiring the issuance of, or prohibiting the redemption of, capital instruments in a manner inconsistent with JPMorgan Chase’s capital management strategy
+•constraining the amount of dividends that may be paid on common stock, or
+•curtailing JPMorgan Chase’s business activities or operations.
+Operational
+JPMorgan Chase’s businesses are dependent on the effectiveness of its operational systems and those of other market participants.
+JPMorgan Chase’s businesses rely on the ability of JPMorgan Chase’s financial, accounting, transaction execution, data processing and other operational systems to process, record, monitor and report a large number of transactions on a continuous basis, and to do so accurately, quickly and securely. In addition to proper design, installation, maintenance and training, the effective
+20
+functioning of JPMorgan Chase’s operational systems depends on:
+•the quality of the information contained in those systems, as inaccurate, outdated or corrupted data can significantly compromise the functionality or reliability of a particular system and other systems to which it transmits or from which it receives information, and
+•the ability of JPMorgan Chase to appropriately maintain and upgrade its systems on a regular basis, and to ensure that any changes introduced to its systems are managed carefully to ensure security and operational continuity and adherence to all applicable legal and regulatory requirements.
+JPMorgan Chase also depends on its ability to access and use the operational systems of third parties, including its custodians, vendors (such as those that provide data and cloud computing services, and security and technology services) and other market participants (such as clearing and payment systems, CCPs and securities exchanges).
+The ineffectiveness, failure or other disruption of operational systems upon which JPMorgan Chase depends, including due to a systems malfunction, cyberbreach or other systems failure, could result in unfavorable ripple effects in the financial markets and for JPMorgan Chase and its clients and customers, including:
+•delays or other disruptions in providing services, liquidity or information to clients and customers
+•the inability to settle transactions or obtain access to funds and other assets, including those for which physical settlement and delivery is required
+•failure to timely settle or confirm transactions
+•the possibility that funds transfers, capital markets trades or other transactions are executed erroneously, as a result of illegal conduct or with unintended consequences
+•financial losses, including due to loss-sharing requirements of CCPs, payment systems or other market infrastructures, or as possible restitution to clients and customers
+•higher operational costs associated with replacing services provided by a system that is unavailable
+•client or customer dissatisfaction with JPMorgan Chase’s products and services
+•limitations on JPMorgan Chase's ability to collect data as required in connection with regulatory or other investigations
+•regulatory fines, penalties, or other sanctions against JPMorgan Chase
+•loss of confidence in the ability of JPMorgan Chase, or financial institutions generally, to protect against and withstand operational disruptions, or
+•harm to JPMorgan Chase’s reputation.
+As the speed, frequency, volume, interconnectivity and complexity of transactions continue to increase, it can become more challenging to effectively maintain and upgrade JPMorgan Chase’s operational systems and infrastructure, especially due to the heightened risks that:
+•attempts by third parties to defraud JPMorgan Chase or its clients and customers may increase, evolve or become more complex, particularly during periods of market disruption or economic uncertainty
+•errors made by JPMorgan Chase or another market participant, whether inadvertent or malicious, cause widespread system disruption
+•isolated or seemingly insignificant errors in operational systems compound, or migrate to other systems over time, to become larger issues
+•failures in synchronization or encryption software, or degraded performance of microprocessors, could cause disruptions in operational systems, or the inability of systems to communicate with each other, and
+•third parties may attempt to block the use of key technology solutions by claiming that the use infringes on their intellectual property rights.
+If JPMorgan Chase’s operational systems, or those of newly-acquired businesses or of external parties on which JPMorgan Chase’s businesses depend, are unable to meet the requirements of JPMorgan Chase’s businesses and operations or bank regulatory standards, or if they fail or have other significant shortcomings, JPMorgan Chase could be materially and adversely affected.
+A successful cyber attack affecting JPMorgan Chase could cause significant harm to JPMorgan Chase and its clients and customers.
+JPMorgan Chase experiences numerous cyber attacks on its computer systems, software, networks and other technology assets on a daily basis from various actors, including groups acting on behalf of hostile countries, cyber-criminals, “hacktivists” (i.e., individuals or groups that use technology to promote a political agenda or social change) and others. These cyber attacks can take many forms, including attempts to introduce computer viruses or malicious code, which are commonly referred to as “malware,” into JPMorgan Chase’s systems. These attacks are often designed to:
+•obtain unauthorized access to confidential information belonging to JPMorgan Chase or its clients, customers, counterparties or employees
+•manipulate data
+•destroy data or systems with the aim of rendering services unavailable
+•disrupt, sabotage or degrade service on JPMorgan Chase’s systems
+21
+Part I
+•steal money, or
+•extort money through the use of so-called “ransomware.”
+JPMorgan Chase has also experienced:
+•significant distributed denial-of-service attacks intended to disrupt online banking services and other business activities, and
+•a higher volume and complexity of cyber attacks against the backdrop of heightened geopolitical tensions.
+JPMorgan Chase has experienced security breaches due to cyber attacks in the past, and it is inevitable that additional breaches will occur in the future. Any such breach could result in serious and harmful consequences for JPMorgan Chase or its clients and customers.
+A principal reason that JPMorgan Chase cannot provide absolute security against cyber attacks is that it may not always be possible to anticipate, detect or recognize threats to JPMorgan Chase’s systems, or to implement effective preventive measures against all breaches because:
+•the techniques used in cyber attacks evolve frequently and are increasingly sophisticated, and therefore may not be recognized until launched
+•cyber attacks can originate from a wide variety of sources, including JPMorgan Chase’s own employees, cyber-criminals, hacktivists, groups linked to terrorist organizations or hostile countries, or third parties whose objective is to disrupt the operations of financial institutions more generally
+•JPMorgan Chase does not have control over the cybersecurity of the systems of the large number of clients, customers, counterparties and third-party service providers with which it does business, and
+•it is possible that a third party, after establishing a foothold on an internal network without being detected, might obtain access to other networks and systems.
+The risk of a security breach due to a cyber attack could increase in the future due to factors such as:
+•JPMorgan Chase’s ongoing expansion of its mobile banking and other internet-based product offerings and its internal use of internet-based products and applications, including those that use cloud computing services
+•the acquisition and integration of new businesses, and
+•the increased use of remote access and third party video conferencing solutions to facilitate work-from-home arrangements for employees.
+In addition, a third party could misappropriate confidential information obtained by intercepting signals or
+communications from mobile devices used by JPMorgan Chase’s employees.
+A successful penetration or circumvention of the security of JPMorgan Chase’s systems or the systems of a vendor, governmental body or another market participant could cause serious negative consequences, including:
+•significant disruption of JPMorgan Chase’s operations and those of its clients, customers and counterparties, including losing access to operational systems
+•misappropriation of confidential information of JPMorgan Chase or that of its clients, customers, counterparties, employees or regulators
+•disruption of or damage to JPMorgan Chase’s systems and those of its clients, customers and counterparties
+•the inability, or extended delays in the ability, to fully recover and restore data that has been stolen, manipulated or destroyed, or the inability to prevent systems from processing fraudulent transactions
+•violations by JPMorgan Chase of applicable privacy and other laws
+•financial loss to JPMorgan Chase or to its clients, customers, counterparties or employees
+•loss of confidence in JPMorgan Chase’s cybersecurity and business resiliency measures
+•dissatisfaction among JPMorgan Chase’s clients, customers or counterparties
+•significant exposure to litigation and regulatory fines, penalties or other sanctions, and
+•harm to JPMorgan Chase’s reputation.
+The extent of a particular cyber attack and the steps that JPMorgan Chase may need to take to investigate the attack may not be immediately clear, and it may take a significant amount of time before such an investigation can be completed. While such an investigation is ongoing, JPMorgan Chase may not necessarily know the full extent of the harm caused by the cyber attack, and that damage may continue to spread. These factors may inhibit JPMorgan Chase’s ability to provide rapid, full and reliable information about the cyber attack to its clients, customers, counterparties and regulators, as well as the public. Furthermore, it may not be clear how best to contain and remediate the harm caused by the cyber attack, and certain errors or actions could be repeated or compounded before they are discovered and remediated. Any or all of these factors could further increase the costs and consequences of a cyber attack.
+22
+JPMorgan Chase can be negatively affected if it fails to identify and address operational risks associated with the introduction of or changes to products, services and delivery platforms.
+When JPMorgan Chase launches a new product or service, introduces a new platform for the delivery or distribution of products or services (including mobile connectivity, electronic trading and cloud computing), acquires or invests in a business or makes changes to an existing product, service or delivery platform, it may not fully appreciate or identify new operational risks that may arise from those changes, or may fail to implement adequate controls to mitigate the risks associated with those changes. Any significant failure in this regard could diminish JPMorgan Chase’s ability to operate one or more of its businesses or result in:
+•potential liability to clients, counterparties and customers
+•increased operating expenses
+•higher litigation costs, including regulatory fines, penalties and other sanctions
+•damage to JPMorgan Chase’s reputation
+•impairment of JPMorgan Chase’s liquidity
+•regulatory intervention, or
+•weaker competitive standing.
+Any of the foregoing consequences could materially and adversely affect JPMorgan Chase’s businesses and results of operations.
+JPMorgan Chase’s operational costs and customer satisfaction could be adversely affected by the failure of an external operational system.
+External operational systems with which JPMorgan is connected, whether directly or indirectly, can be sources of operational risk to JPMorgan Chase. JPMorgan Chase may be exposed not only to a systems failure or cyber attack that may be experienced by a vendor or market infrastructure with which JPMorgan Chase is directly connected, but also to a systems breakdown or cyber attack involving another party to which such a vendor or infrastructure is connected. Similarly, retailers, payment systems and processors, data aggregators and other external parties with which JPMorgan Chase’s customers do business can increase JPMorgan Chase’s operational risk. This is particularly the case where activities of customers or other parties are beyond JPMorgan Chase’s security and control systems, including through the use of the internet, cloud computing services, and personal smart phones and other mobile devices or services.
+If an external party obtains access to customer account data on JPMorgan Chase’s systems, whether authorized or unauthorized, and that party experiences a cyberbreach of its own systems or misappropriates that data, this could
+result in a variety of negative outcomes for JPMorgan Chase and its clients and customers, including:
+•heightened risk that external parties will be able to execute fraudulent transactions using JPMorgan Chase’s systems
+•losses from fraudulent transactions, as well as potential liability for losses that exceed thresholds established in consumer protection laws, rules and regulations
+•increased operational costs to remediate the consequences of the external party’s security breach, and
+•reputational harm arising from the perception that JPMorgan Chase’s systems may not be secure.
+As JPMorgan Chase’s interconnectivity with clients, customers and other external parties continues to expand, JPMorgan Chase increasingly faces the risk of operational failure or cyber attacks with respect to the systems of those parties. Security breaches affecting JPMorgan Chase’s clients or customers, or systems breakdowns or failures, security breaches or human error or misconduct affecting other external parties, may require JPMorgan Chase to take steps to protect the integrity of its own operational systems or to safeguard confidential information, including restricting the access of customers to their accounts. These actions can increase JPMorgan Chase’s operational costs and potentially diminish customer satisfaction and confidence in JPMorgan Chase.
+Furthermore, the widespread and expanding interconnectivity among financial institutions, clearing banks, CCPs, payments processors, financial technology companies, securities exchanges, clearing houses and other financial market infrastructures increases the risk that the disruption of an operational system involving one institution or entity, including due to a cyber attack, may cause industry-wide operational disruptions that could materially affect JPMorgan Chase’s ability to conduct business.
+JPMorgan Chase’s business and operations rely on its ability, and the ability of key external parties, to maintain appropriately-staffed workforces, and on the competence, trustworthiness, health and safety of employees.
+JPMorgan Chase’s ability to operate its businesses efficiently and profitably, to offer products and services that meet the expectations of its clients and customers, and to maintain an effective risk management framework is highly dependent on its ability to staff its operations appropriately and on the competence, integrity, health and safety of its employees. JPMorgan Chase's businesses and operations similarly rely on the workforces of third parties, including employees of vendors, custodians and financial markets infrastructures, and of businesses that it may seek to acquire. JPMorgan Chase’s businesses could be materially and adversely affected by:
+•the ineffective implementation of business decisions
+23
+Part I
+•any failure to institute controls that appropriately address risks associated with business activities, or to appropriately train employees with respect to those risks and controls
+•staffing shortages, particularly in tight labor markets
+•the possibility that significant portions of JPMorgan Chase’s workforce are unable to work effectively, including because of illness, quarantines, shelter-in-place arrangements, government actions or other restrictions in connection with health emergencies, the spread of infectious diseases, epidemics or pandemics
+•a significant operational breakdown or failure, theft, fraud or other unlawful conduct, or
+•other negative outcomes caused by human error or misconduct by an employee of JPMorgan Chase or of another party on which JPMorgan Chase’s businesses or operations depend.
+JPMorgan Chase’s operations could also be impaired if the measures taken by it or by governmental authorities to help ensure the health and safety of its employees are ineffective, or if any external party on which JPMorgan Chase relies fails to take appropriate and effective actions to protect the health and safety of its employees.
+JPMorgan Chase faces substantial legal and operational risks in the processing and safeguarding of personal information.
+JPMorgan Chase’s businesses and operations are subject to complex and evolving laws, rules and regulations, both within and outside the U.S., governing the privacy and protection of personal information of individuals. Governmental authorities around the world have adopted and are considering the adoption of numerous legislative and regulatory initiatives concerning privacy, data protection and security. Litigation or enforcement actions relating to these laws, rules and regulations could result in
+fines or orders requiring that JPMorgan Chase change its data-related practices, which could have an adverse effect on JPMorgan Chase’s ability to provide products and otherwise harm its business operations.
+Implementing processes relating to JPMorgan Chase’s collection, use, sharing and storage of personal information to comply with all applicable laws, rules and regulations in all relevant jurisdictions, including where the laws of different jurisdictions are in conflict, can:
+•increase JPMorgan Chase’s compliance and operating costs
+•hinder the development of new products or services, curtail the offering of existing products or services, or affect how products and services are offered to clients and customers
+•demand significant oversight by JPMorgan Chase’s management, and
+•require JPMorgan Chase to structure its businesses, operations and systems in less efficient ways.
+Not all of JPMorgan Chase’s clients, customers, vendors, counterparties and other external parties may have appropriate controls in place to protect the confidentiality, integrity or availability of the information exchanged between them and JPMorgan Chase, particularly where information is transmitted by electronic means. JPMorgan Chase could be exposed to litigation or regulatory fines, penalties or other sanctions if personal information of clients, customers, employees or others were to be mishandled or misused, such as situations where such information is:
+•erroneously provided to parties who are not permitted to have the information, or
+•intercepted or otherwise compromised by unauthorized third parties.
+Concerns regarding the effectiveness of JPMorgan Chase’s measures to safeguard personal information, or even the perception that those measures are inadequate, could cause JPMorgan Chase to lose existing or potential clients and customers or employees, and thereby reduce JPMorgan Chase’s revenues. Furthermore, any failure or perceived failure by JPMorgan Chase to comply with applicable privacy or data protection laws, rules and regulations may subject it to inquiries, examinations and investigations that could result in requirements to modify or cease certain operations or practices, significant liabilities or regulatory fines, penalties or other sanctions. Any of these could damage JPMorgan Chase’s reputation and otherwise adversely affect its businesses.
+In recent years, well-publicized incidents involving the inappropriate collection, use, sharing or storage of personal information have led to expanded governmental scrutiny of practices relating to the processing or safeguarding of personal information by companies in the U.S. and other countries. That scrutiny has in some cases resulted in, and could in the future lead to, the adoption of stricter laws, rules and regulations relating to the collection, use, sharing and storage of personal information. These types of laws, rules and regulations could prohibit or significantly restrict financial services firms such as JPMorgan Chase from transferring information across national borders or sharing information among affiliates or with third parties such as vendors, thereby increase compliance costs, or could restrict JPMorgan Chase’s use of personal information when developing or offering products or services to customers. Some countries are considering or have adopted legislation implementing data protection requirements or requiring local storage and processing of data which could increase the cost and complexity of JPMorgan Chase’s delivery of products and services. These restrictions could also inhibit JPMorgan Chase’s development or marketing of certain products or services, or increase the costs of offering them to customers.
+24
+JPMorgan Chase’s operations, results and reputation could be harmed by occurrences of extraordinary events beyond its control.
+JPMorgan Chase’s business and operational systems could be seriously disrupted, and its reputation could be harmed, by events or contributing factors that are wholly or partially beyond its control, including material instances of:
+•cyber attacks
+•security breaches of its physical premises, including threats to health and safety
+•power, telecommunications or internet outages, or shutdowns of mass transit
+•failure of, or loss of access to, technology or operational systems, including any resulting loss of critical data
+•damage to or loss of property or assets of JPMorgan Chase or third parties, and any consequent injuries, including in connection with any construction projects undertaken by JPMorgan Chase
+•effects of climate change
+•natural disasters or severe weather conditions
+•accidents such as explosions or structural failures
+•health emergencies, the spread of infectious diseases, epidemics or pandemics, or
+•events arising from local or larger-scale civil or political unrest, any outbreak or escalation of hostilities, or terrorist acts.
+JPMorgan Chase maintains a Firmwide resiliency program that is intended to enable it to recover critical business functions and supporting assets, including staff, technology and facilities, in the event of a business disruption, including due to the occurrence of an extraordinary event beyond its control. There can be no assurance that JPMorgan Chase’s resiliency plans will fully mitigate all potential business continuity risks to JPMorgan Chase, its clients, and customers and third parties with which it does business, or that its resiliency plans will be adequate to address the effects of simultaneous occurrences of multiple business disruption events. In addition, JPMorgan Chase’s ability to respond effectively to a business disruption event could be hampered to the extent that the members of its workforce, physical assets or systems and other support infrastructure needed to address the event are geographically dispersed, or conversely, if such an event were to occur in an area in which they are concentrated. Further, should extraordinary events or the factors that cause or contribute to those events become more chronic, the disruptive effects of those events on JPMorgan Chase’s business and operations, and on its clients, customers, counterparties and employees, could become more significant and long-lasting.
+Any significant failure or disruption of JPMorgan Chase’s operations or operational systems, or the occurrence of one or more extraordinary events that are beyond its control, could:
+•hinder JPMorgan Chase’s ability to provide services to its clients and customers or to transact with its counterparties
+•require it to expend significant resources to correct the failure or disruption or to address the event
+•cause it to incur losses or liabilities, including from loss of revenue, damage to or loss of property, or injuries
+•disrupt market infrastructure systems on which JPMorgan Chase’s businesses rely
+•expose it to litigation or regulatory fines, penalties or other sanctions, and
+•harm its reputation.
+Enhanced regulatory and other standards for the oversight of vendors and other service providers can result in higher costs and other potential exposures.
+JPMorgan Chase must comply with enhanced regulatory and other standards associated with doing business with vendors and other service providers, including standards relating to the outsourcing of functions as well as the performance of significant banking and other functions by subsidiaries. JPMorgan Chase incurs significant costs and expenses in connection with its initiatives to address the risks associated with oversight of its internal and external service providers. JPMorgan Chase’s failure to appropriately assess and manage these relationships, especially those involving significant banking functions, shared services or other critical activities, could materially adversely affect JPMorgan Chase. Specifically, any such failure could result in:
+•potential harm to clients and customers, and any liability associated with that harm
+•regulatory fines, penalties or other sanctions
+•lower revenues, and the opportunity cost from lost revenues
+•increased operational costs, or
+•harm to JPMorgan Chase’s reputation.
+JPMorgan Chase’s risk management framework may not be effective in identifying and mitigating every risk to JPMorgan Chase.
+Any inadequacy or lapse in JPMorgan Chase’s risk management framework, governance structure, practices, models or reporting systems could expose it to unexpected losses, and its financial condition or results of operations could be materially and adversely affected. Any such inadequacy or lapse could:
+25
+Part I
+•hinder the timely escalation of material risk issues to JPMorgan Chase’s senior management and Board of Directors
+•lead to business decisions that have negative outcomes for JPMorgan Chase
+•require significant resources and time to remediate
+•lead to non-compliance with laws, rules and regulations
+•attract heightened regulatory scrutiny
+•expose JPMorgan Chase to litigation, regulatory investigations or regulatory fines, penalties or other sanctions
+•lead to potential harm to customers and clients, and any liability associated with that harm
+•harm its reputation, or
+•otherwise diminish confidence in JPMorgan Chase.
+JPMorgan Chase relies on data to assess its various risk exposures. Any deficiencies in the quality or effectiveness of JPMorgan Chase’s data gathering, analysis and validation processes could result in ineffective risk management practices. These deficiencies could also result in inaccurate or untimely risk reporting.
+Many of JPMorgan Chase’s risk management strategies and techniques consider historical market behavior and to some degree are based on management’s subjective judgment or assumptions. For example, many models used by JPMorgan Chase are based on assumptions regarding historical correlations among prices of various asset classes or other market indicators. In times of market stress, including difficult or less liquid market environments, or in the event of other unforeseen circumstances, previously uncorrelated indicators may become correlated. Conversely, previously-correlated indicators may become uncorrelated at those times. Sudden market movements and unanticipated market or economic movements could, in some circumstances, limit the effectiveness of JPMorgan Chase’s risk management strategies, causing it to incur losses.
+JPMorgan Chase could recognize unexpected losses, its capital levels could be reduced and it could face greater regulatory scrutiny if its models, estimations or judgments, including those used in its financial statements, prove to be inadequate or incorrect.
+JPMorgan Chase has developed and uses a variety of models and other analytical and judgment-based estimations to measure, monitor and implement controls over its market, credit, capital, liquidity, operational and other risks. JPMorgan Chase also uses internal models and estimations as a basis for its stress testing and in connection with the preparation of its financial statements under U.S. generally accepted accounting principles (“U.S. GAAP”).
+These models and estimations are based on a variety of assumptions and historical trends, and are periodically
+reviewed and modified as necessary. The models and estimations that JPMorgan Chase uses may not be effective in all cases to identify, observe and mitigate risk due to a variety of factors, such as:
+•reliance on historical trends that may not persist in the future, including assumptions underlying the models and estimations such as correlations among certain market indicators or asset prices
+•inherent limitations associated with forecasting uncertain economic and financial outcomes
+•historical trend information may be incomplete, or may not be indicative of severely negative market conditions such as extreme volatility, dislocation or lack of liquidity
+•sudden illiquidity in markets or declines in prices of certain loans and securities may make it more difficult to value certain financial instruments
+•technology that is introduced to run models or estimations may not perform as expected, or may not be well understood by the personnel using the technology
+•models and estimations may contain erroneous data, valuations, formulas or algorithms, and
+•review processes may fail to detect flaws in models and estimations.
+JPMorgan Chase may experience unexpected losses if models, estimates or judgments used or applied in connection with its risk management activities or the preparation of its financial statements prove to have been inadequate or incorrect. For example, where quoted market prices are not available for certain financial instruments that require a determination of their fair value, JPMorgan Chase may make fair value determinations based on internally developed models or other means which ultimately rely to some degree on management estimates and judgment.
+Similarly, JPMorgan Chase establishes an allowance for expected credit losses related to its credit exposures which requires significant judgments, including forecasts of how macroeconomic conditions might impair the ability of JPMorgan Chase’s clients and customers to repay their loans or other obligations. These types of estimates and judgments may not prove to be accurate due to a variety of factors, as noted above. This is particularly true when the current and forecasted environments are significantly different from the historical environments upon which the models were developed, as JPMorgan Chase experienced during the early stages of the COVID-19 pandemic. The increased uncertainty may necessitate a greater degree of judgment and analytics to inform any adjustments that JPMorgan Chase may make to model outputs than would otherwise be the case.
+Some of the models and other analytical and judgment-based estimations used by JPMorgan Chase in managing
+26
+risks are subject to review by, and require the approval of, JPMorgan Chase’s regulators. These reviews are required before JPMorgan Chase may use those models and estimations for calculating market risk RWA, credit risk RWA and operational risk RWA under Basel III. If JPMorgan Chase’s models or estimations are not approved by its regulators, it may be subject to higher capital charges, which could adversely affect its financial results or limit the ability to expand its businesses.
+Lapses in controls over disclosure or financial reporting could materially affect JPMorgan Chase’s profitability or reputation.
+There can be no assurance that JPMorgan Chase’s disclosure controls and procedures will be effective in every circumstance, or that a material weakness or significant deficiency in internal control over financial reporting will not occur. Any such lapses or deficiencies could result in inaccurate financial reporting which, in turn, could:
+•materially and adversely affect JPMorgan Chase’s business and results of operations or financial condition
+•restrict its ability to access the capital markets
+•require it to expend significant resources to correct the lapses or deficiencies
+•expose it to litigation or regulatory fines, penalties or other sanctions
+•harm its reputation, or
+•otherwise diminish investor confidence in JPMorgan Chase.
+Strategic
+If JPMorgan Chase’s management fails to develop and execute effective business strategies, and to anticipate changes affecting those strategies, JPMorgan Chase’s competitive standing and results could suffer.
+JPMorgan Chase’s business strategies significantly affect its competitive standing and operations. These strategies relate to:
+•the products and services that JPMorgan Chase offers
+•the geographies in which it operates
+•the types of clients and customers that it serves
+•the businesses that it acquires or in which it invests
+•the counterparties with which it does business, and
+•the methods and distribution channels by which it offers products and services.
+If management makes choices about these strategies and goals that prove to be incorrect, are based on incomplete, inaccurate or fraudulent information, do not accurately assess the competitive landscape and industry trends, or fail to address changing regulatory and market environments or the expectations of clients, customers,
+investors, employees and other stakeholders, then the franchise values and growth prospects of JPMorgan Chase’s businesses may suffer and its earnings could decline.
+JPMorgan Chase’s growth prospects also depend on management’s ability to develop and execute effective business plans to address these strategic priorities, both in the near term and over longer time horizons. Management’s effectiveness in this regard will affect JPMorgan Chase’s ability to develop and enhance its resources, control expenses and return capital to shareholders. Each of these objectives could be adversely affected by any failure on the part of management to:
+•devise effective business plans and strategies
+•offer products and services that meet changing expectations of clients and customers
+•allocate capital in a manner that promotes long-term stability to enable JPMorgan Chase to build and invest in market-leading businesses, even in a highly stressed environment
+•allocate capital appropriately due to imprecise modeling or subjective judgments made in connection with those allocations
+•conduct appropriate due diligence on prospective business acquisitions or investments, or effectively integrate newly-acquired businesses
+•appropriately address concerns of clients, customers, investors, employees and other stakeholders, including with respect to ESG matters
+•react quickly to changes in market conditions or market structures, or
+•develop and enhance the operational, technology, risk, financial and managerial resources necessary to grow and manage JPMorgan Chase’s businesses.
+Furthermore, JPMorgan Chase may incur costs in connection with disposing of excess properties, premises and facilities, and those costs could be material to its results of operations in a given period.
+JPMorgan Chase faces significant and increasing competition in the rapidly evolving financial services industry.
+JPMorgan Chase operates in a highly competitive environment in which it must evolve and adapt to the significant changes as a result of changes in financial regulation, technological advances, increased public scrutiny and changes in economic conditions. JPMorgan Chase expects that competition in the U.S. and global financial services industry will continue to be intense. Competitors include:
+•other banks and financial institutions
+•trading, advisory and investment management firms
+•finance companies
+27
+Part I
+•technology companies, and
+•other nonbank firms that are engaged in providing similar as well as new products and services.
+JPMorgan Chase cannot provide assurance that the significant competition in the financial services industry will not materially and adversely affect its future results of operations. For example, aggressive or less disciplined lending practices by nonbank competitors could lead to a loss of market share for traditional banks, and in an economic downturn could result in instability in the financial services industry and adversely impact other market participants, including JPMorgan Chase.
+New competitors in the financial services industry continue to emerge. For example, technological advances and the growth of e-commerce have made it possible for non-depository institutions to offer products and services that traditionally were banking products. These advances have also allowed financial institutions and other companies to provide electronic and internet-based financial solutions, including electronic securities and cryptocurrency trading, lending and other extensions of credit to consumers, payments processing and online automated algorithmic-based investment advice. Furthermore, both financial institutions and their non-banking competitors face the risk that payments processing and other products and services, including deposits and other traditional banking products, could be significantly disrupted by the use of new technologies, such as cryptocurrencies and other applications using secure distributed ledgers, that require no intermediation. New technologies have required and could require JPMorgan Chase to spend more to modify or adapt its products to attract and retain clients and customers or to match products and services offered by its competitors, including technology companies. In addition, new technologies may be used by customers, or breached or infiltrated by third parties, in unexpected ways, which can increase JPMorgan Chase’s costs for complying with laws, rules and regulations that apply to the offering of products and services through those technologies and reduce the income that JPMorgan Chase earns from providing products and services through those technologies.
+Ongoing or increased competition may put pressure on the pricing for JPMorgan Chase’s products and services or may cause JPMorgan Chase to lose market share, particularly with respect to traditional banking products. This competition may be on the basis of quality and variety of products and services offered, transaction execution, innovation, reputation and price. The failure of any of JPMorgan Chase’s businesses to meet the expectations of clients and customers, whether due to general market conditions, under-performance, a decision not to offer a particular product or service, changes in client and customer expectations or other factors, could affect JPMorgan Chase’s ability to attract or retain clients and customers. Any such impact could, in turn, reduce JPMorgan Chase’s revenues. Increased competition also
+may require JPMorgan Chase to make additional capital investments in its businesses, or to extend more of its capital on behalf of its clients in order to remain competitive.
+The effects of climate change could adversely affect JPMorgan Chase’s business and operations, both directly and as a result of impacts on its clients and customers.
+JPMorgan Chase operates in many regions, countries and communities around the world where its business, and the activities of its clients and customers, could be adversely affected by climate change. Climate change could manifest as a financial risk to JPMorgan Chase either through changes in the physical climate or from the process of transitioning to a lower-carbon economy. Both physical risks and transition risks associated with climate change could have negative impacts on the financial condition or creditworthiness of JPMorgan’s clients and customers, and on its exposure to those clients and customers.
+Climate-related physical risks include the increased frequency or severity of acute weather events, such as floods, wildfires and tropical storms, and chronic shifts in the climate, such as persistent changes in precipitation levels, rising sea levels, or increases in average ambient temperature.Potential adverse impacts of climate-related physical risks include:
+•declines in asset values, including due to the destruction or degradation of property
+•reduced availability or increased cost of insurance for clients of JPMorgan Chase
+•interruptions to business operations, including supply chain disruption, and
+•population migration or unemployment in affected regions.
+Transition risks arise from societal adjustment to a lower-carbon economy, such as changes in public policy, adoption of new technologies or changes in consumer preferences towards low-carbon goods and services. These risks could also be influenced by changes in the physical climate. Potential adverse impacts of transition risks include:
+•sudden devaluation of assets, including unanticipated write-downs (“stranded assets”)
+•increased operational and compliance costs driven by changes in climate policy
+•increased energy costs driven by governmental actions and initiatives such as higher taxation and accelerated decarbonization policies
+•negative consequences to business models, and the need to make changes in response to those consequences, and
+•damage to JPMorgan Chase’s reputation, including due to any perception that its business practices are
+28
+contrary to public policy or the preferences of different stakeholders.
+Climate risks can also arise from the inconsistencies and conflicts in the manner in which climate policy and financial regulation is implemented in the many regions where JPMorgan Chase operates, including initiatives to apply and enforce policy and regulation with extraterritorial effect.
+Conduct
+Conduct failure by JPMorgan Chase employees can harm clients and customers, impact market integrity, damage JPMorgan Chase’s reputation and trigger litigation and regulatory action.
+JPMorgan Chase’s employees interact with clients, customers and counterparties, and with each other, every day. All employees are expected to demonstrate values and exhibit the behaviors that are an integral part of JPMorgan Chase’s Code of Conduct and How We Do Business Principles, including JPMorgan Chase’s commitment to “do first class business in a first class way.” JPMorgan Chase endeavors to embed conduct risk management throughout an employee’s life cycle, including recruiting, onboarding, training and development, and performance management. Conduct risk management is also an integral component of JPMorgan Chase’s promotion and compensation processes.
+Notwithstanding these expectations, policies and practices, certain employees have engaged in improper or illegal conduct in the past. These instances of misconduct have resulted in litigation, and resolutions of governmental investigations or enforcement actions involving consent orders, deferred prosecution agreements, non-prosecution agreements and other civil or criminal sanctions. There is no assurance that further inappropriate or unlawful actions by employees have not occurred or will not occur, lead to a violation of the terms of these resolutions (and associated consequences), or that any such actions will always be detected, deterred or prevented.
+JPMorgan Chase’s reputation could be harmed, and collateral consequences could result, from a failure by one or more employees to conduct themselves in accordance with JPMorgan Chase’s expectations, policies and practices, including by acting in ways that harm clients, customers, other market participants, employees or others. Some examples of this include:
+•improperly selling and marketing JPMorgan Chase’s products or services
+•engaging in insider trading, market manipulation or unauthorized trading
+•engaging in improper or fraudulent behavior in connection with government relief programs
+•facilitating a transaction where a material objective is to achieve a particular tax, accounting or financial disclosure treatment that may be subject to scrutiny by governmental or regulatory authorities, or where the
+proposed treatment is unclear or may not reflect the economic substance of the transaction
+•failing to fulfill fiduciary obligations or other duties owed to clients or customers
+•violating antitrust or anti-competition laws by colluding with other market participants
+•using electronic communications channels that have not been approved by JPMorgan Chase
+•engaging in discriminatory behavior or harassment with respect to clients, customers or employees, or acting contrary to JPMorgan Chase’s goal of fostering a diverse and inclusive workplace
+•managing or reporting risks in ways that subordinate JPMorgan Chase’s risk appetite to business performance goals or employee compensation objectives, and
+•misappropriating property, confidential or proprietary information, or technology assets belonging to JPMorgan Chase, its clients and customers or third parties.
+The consequences of any failure by one or more employees to conduct themselves in accordance with JPMorgan Chase’s expectations, policies or practices could include litigation, or regulatory or other governmental investigations or enforcement actions. Any of these proceedings or actions could result in judgments, settlements, fines, penalties or other sanctions, or lead to:
+•financial losses
+•increased operational and compliance costs
+•greater scrutiny by regulators and other parties
+•regulatory actions that require JPMorgan Chase to restructure, curtail or cease certain of its activities
+•the need for significant oversight by JPMorgan Chase’s management
+•loss of clients or customers, and
+•harm to JPMorgan Chase’s reputation.
+The foregoing risks could be heightened with respect to newly-acquired businesses if JPMorgan Chase fails to successfully integrate employees of those businesses or any of those employees do not conduct themselves in accordance with JPMorgan Chase's expectations, policies and practices.
+Reputation
+Damage to JPMorgan Chase’s reputation could harm its businesses.
+Maintaining trust in JPMorgan Chase is critical to its ability to attract and retain clients, customers, investors and employees. Damage to JPMorgan Chase’s reputation can therefore cause significant harm to JPMorgan Chase’s
+29
+Part I
+business and prospects, and can arise from numerous sources, including:
+•employee misconduct, including discriminatory behavior or harassment with respect to clients, customers or employees, or actions that are contrary to JPMorgan Chase’s goal of fostering a diverse and inclusive workplace
+•security breaches, including as a result of cyber attacks
+•failure to safeguard client, customer or employee information
+•failure to manage risks associated with its business activities or those of its clients, including those that may be unpopular among one or more constituencies
+•failure to meet publicly-announced commitments to support ESG initiatives
+•non-compliance with laws, rules, and regulations
+•operational failures
+•litigation or regulatory fines, penalties or other sanctions
+•actions taken in executing regulatory and governmental requirements during a global or regional health emergency, spread of infectious disease, epidemic or pandemic
+•regulatory investigations or enforcement actions, or resolutions of these matters, and
+•failure or perceived failure to comply with laws, rules or regulations by JPMorgan Chase or its clients, customers, counterparties or other parties, including newly-acquired businesses, companies in which JPMorgan Chase has made principal investments, parties to joint ventures with JPMorgan Chase, and vendors with which JPMorgan Chase does business.
+JPMorgan Chase’s reputation may be significantly damaged by adverse publicity or negative information regarding JPMorgan Chase, whether or not true, that may be published or broadcast by the media or posted on social media, non-mainstream news services or other parts of the internet. This latter risk can be magnified by the speed and pervasiveness with which information is disseminated through those channels.
+Social and environmental activists have been increasingly targeting JPMorgan Chase and other financial services firms with public criticism concerning their business practices, including business relationships with clients that are engaged in certain sensitive industries, such as companies :
+•whose products are or are perceived to be harmful to human health, or
+•whose activities negatively affect or are perceived to negatively affect the environment, workers’ rights or communities.
+Activists have also taken actions intended to change or influence JPMorgan Chase’s business practices with respect to ESG matters, including public protests at JPMorgan Chase’s headquarters and other properties, and submitting specific ESG-related proposals for a vote by JPMorgan Chase’s shareholders.
+These and other types of activist criticism and actions directed at JPMorgan Chase could potentially engender dissatisfaction among clients, customers, investors and employees with how JPMorgan Chase addresses ESG concerns in its business activities. In all of these cases, the resulting harm to JPMorgan Chase’s reputation could:
+•attract scrutiny from governmental or regulatory bodies
+•cause certain clients and customers to cease doing business with JPMorgan Chase
+•impair JPMorgan Chase’s ability to attract new clients and customers, or to expand its relationships with existing clients and customers
+•diminish JPMorgan Chase’s ability to hire or retain employees
+•prompt JPMorgan Chase to cease doing business with certain clients or customers
+•cause certain investors to divest from investments in securities of JPMorgan Chase, or
+•otherwise negatively affect JPMorgan Chase's business and results of operations.
+Actions by the financial services industry generally or individuals in the industry can also affect JPMorgan Chase’s reputation. For example, the reputation of the industry as a whole can be damaged by concerns that:
+•consumers have been treated unfairly by a financial institution, or
+•a financial institution has acted inappropriately with respect to the methods used to offer products to customers.
+If JPMorgan Chase is perceived to have engaged in these types of behaviors, this could weaken its reputation among clients or customers.
+Failure to effectively manage potential conflicts of interest or to satisfy fiduciary obligations can result in litigation and enforcement actions, as well as damage JPMorgan Chase’s reputation.
+JPMorgan Chase’s ability to manage potential conflicts of interest is highly complex due to the broad range of its business activities which encompass a variety of transactions, obligations and interests with and among JPMorgan Chase’s clients and customers. JPMorgan Chase can become subject to litigation, enforcement actions, and heightened regulatory scrutiny, and its reputation can be damaged, by the failure or perceived failure to:
+30
+•adequately address or appropriately disclose conflicts of interest, including potential conflicts of interest that may arise in connection with providing multiple products and services in, or having one or more investments related to, the same transaction
+•identify and address any conflict of interest that a third party with which it is does business may have with respect to a transaction involving JPMorgan Chase
+•deliver appropriate standards of service and quality
+•treat clients and customers fairly and with the appropriate standard of care
+•use client and customer data responsibly and in a manner that meets legal requirements and regulatory expectations
+•provide fiduciary products or services in accordance with the applicable legal and regulatory standards, or
+•handle or use confidential information of customers or clients appropriately and in compliance with applicable data protection and privacy laws, rules and regulations.
+A failure or perceived failure to appropriately address conflicts of interest or fiduciary obligations could result in customer dissatisfaction, litigation and regulatory fines, penalties or other sanctions, and heightened regulatory scrutiny and enforcement actions, all of which can lead to lost revenue and higher operating costs and cause serious harm to JPMorgan Chase’s reputation.
+Country
+An outbreak or escalation of hostilities between countries or within a country or region could have a material adverse effect on the global economy and on JPMorgan Chase’s businesses within the affected region or globally.
+Aggressive actions by hostile governments or groups, including armed conflict or intensified cyber attacks, could expand in unpredictable ways by drawing in other countries or escalating into full-scale war with potentially catastrophic consequences, particularly if one or more of the combatants possess nuclear weapons. Depending on the scope of the conflict, the hostilities could result in:
+•worldwide economic disruption
+•heightened volatility in financial markets
+•severe declines in asset values, accompanied by widespread sell-offs of investments
+•substantial depreciation of local currencies, potentially leading to defaults by borrowers and counterparties in the affected region
+•disruption of global trade, and
+•diminished consumer, business and investor confidence.
+Any of the above consequences could have significant negative effects on JPMorgan Chase’s operations and
+earnings, both in the countries or regions directly affected by the hostilities or globally. Further, if the U.S. were to become directly involved in such a conflict, this could lead to a curtailment of any operations that JPMorgan Chase may have in the affected countries or region, as well as in any nation that is aligned against the U.S. in the hostilities. JPMorgan Chase could also experience more numerous and aggressive cyber attacks launched by or under the sponsorship of one or more of the adversaries in such a conflict.
+JPMorgan Chase’s business and operations in certain countries can be adversely affected by local economic, political, regulatory and social factors.
+Some of the countries in which JPMorgan Chase conducts business have economies or markets that are less developed and more volatile or may have political, legal and regulatory regimes that are less established or predictable than other countries in which JPMorgan Chase operates. In addition, in some jurisdictions in which JPMorgan Chase conducts business, the local economy and business activities are subject to substantial government influence or control. Some of these countries have in the past experienced economic disruptions, including:
+•extreme currency fluctuations
+•high inflation
+•low or negative growth, and
+•defaults or reduced ability to service sovereign debt.
+The governments in these countries have sometimes reacted to these developments by imposing restrictive policies that adversely affect the local and regional business environment, such as:
+•price, capital or exchange controls, including imposition of punitive transfer and convertibility restrictions or forced currency exchange
+•expropriation or nationalization of assets or confiscation of property, including intellectual property, and
+•changes in laws, rules and regulations.
+The impact of these actions could be accentuated in trading markets that are smaller, less liquid and more volatile than more-developed markets. These types of government actions can negatively affect JPMorgan Chase’s operations in the relevant country, either directly or by suppressing the business activities of local clients or multi-national clients that conduct business in the jurisdiction.
+In addition, emerging markets countries, as well as more developed countries, have been susceptible to unfavorable social developments arising from poor economic conditions or governmental actions, including:
+•widespread demonstrations, civil unrest or general strikes
+•crime and corruption
+31
+Part I
+•security and personal safety issues
+•an outbreak or escalation of hostilities, or other geopolitical instabilities
+•overthrow of incumbent governments
+•terrorist attacks, and
+•other forms of internal discord.
+These economic, political, regulatory and social developments have in the past resulted in, and in the future could lead to, conditions that can adversely affect JPMorgan Chase’s operations in those countries and impair the revenues, growth and profitability of those operations. In addition, any of these events or circumstances in one country can affect JPMorgan Chase’s operations and investments in another country or countries, including in the U.S.
+People
+JPMorgan Chase’s ability to attract and retain qualified and diverse employees is critical to its success.
+JPMorgan Chase’s employees are its most important resource, and in many areas of the financial services industry, competition for qualified personnel is intense. JPMorgan Chase endeavors to attract talented and diverse new employees and retain, develop and motivate its existing employees. JPMorgan Chase's efforts to retain talented and diverse employees can be particularly challenging when members of its workforce are targeted for recruitment by competitors. If JPMorgan Chase were unable to continue to attract or retain qualified and diverse employees, including successors to the Chief Executive Officer, members of the Operating Committee and other senior leaders, JPMorgan Chase’s performance, including its competitive position, could be materially and adversely affected.
+JPMorgan Chase’s increased use of hybrid work models could result in deterioration in employee performance or degradation of JPMorgan Chase's control environment which may have a material and adverse effect on its business and operations. Alternatively, discontinuing hybrid work models could harm JPMorgan Chase’s ability to attract and retain employees.
+Unfavorable changes in immigration or travel policies could adversely affect JPMorgan Chase’s businesses and operations.
+JPMorgan Chase relies on the skills, knowledge and expertise of employees located throughout the world. Changes in immigration or travel policies in the U.S. and other countries that unduly restrict or otherwise make it more difficult for employees or their family members to work in, or travel to or transfer between, jurisdictions in which JPMorgan Chase has operations or conducts its business could inhibit JPMorgan Chase’s ability to attract and retain qualified employees, and thereby dilute the quality of its workforce, or could prompt JPMorgan Chase to
+make structural changes to its worldwide or regional operating models that cause its operations to be less efficient or more costly.
+Legal
+JPMorgan Chase faces significant legal risks from litigation and formal and informal regulatory and government investigations.
+JPMorgan Chase is named as a defendant or is otherwise involved in many legal proceedings, including class actions and other litigation or disputes with third parties. Actions currently pending against JPMorgan Chase may result in judgments, settlements, fines, penalties or other sanctions adverse to JPMorgan Chase. Any of these matters could materially and adversely affect JPMorgan Chase’s business, financial condition or results of operations, or cause serious reputational harm. As a participant in the financial services industry, it is likely that JPMorgan Chase will continue to experience a high level of litigation and regulatory and government investigations related to its businesses and operations.
+Regulators and other government agencies conduct examinations of JPMorgan Chase and its subsidiaries both on a routine basis and in targeted exams, and JPMorgan Chase’s businesses and operations are subject to heightened regulatory oversight. This heightened regulatory scrutiny, or the results of such an investigation or examination, may lead to additional regulatory investigations or enforcement actions. There is no assurance that those actions will not result in resolutions or other enforcement actions against JPMorgan Chase. Furthermore, a single event involving a potential violation of law or regulation may give rise to numerous and overlapping investigations and proceedings, either by multiple federal, state or local agencies and officials in the U.S. or, in some instances, regulators and other governmental officials in non-U.S. jurisdictions.
+If another financial institution violates a law or regulation relating to a particular business activity or practice, this will often give rise to an investigation by regulators and other governmental agencies of the same or similar activity or practice by JPMorgan Chase.
+These and other initiatives by U.S. and non-U.S. governmental authorities may subject JPMorgan Chase to judgments, settlements, fines, penalties or other sanctions, and may require JPMorgan Chase to restructure its operations and activities or to cease offering certain products or services. All of these potential outcomes could harm JPMorgan Chase’s reputation or lead to higher operational costs, thereby reducing JPMorgan Chase’s profitability, or result in collateral consequences. In addition, the extent of JPMorgan Chase’s exposure to legal and regulatory matters can be unpredictable and could, in some cases, exceed the amount of reserves that JPMorgan Chase has established for those matters.
+32
