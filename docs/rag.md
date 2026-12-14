@@ -1,7 +1,7 @@
 # 10-K RAG: how the corpus is built
 
-Notes on everything in `filings/`, written to be read top to bottom. State as of 2026-12-14: Tasks 1-4 of
-`docs/superpowers/plans/2026-12-10-10k-rag.md` are implemented; Task 4's real embedding run is still pending.
+Notes on everything in `filings/`, written to be read top to bottom. State as of 2026-12-14: Tasks 1-5 of
+`docs/superpowers/plans/2026-12-10-10k-rag.md` are done (corpus, chunks, frozen embeddings, Postgres store).
 The design and its reasons are in `docs/superpowers/specs/2026-12-10-10k-rag-design.md`.
 
 ## The idea in one sentence
@@ -45,7 +45,11 @@ Corpus: 10 companies (AAPL, AMZN, GOOGL, JNJ, JPM, KO, MSFT, NVDA, TSLA, XOM) ×
    data/filings/embeddings.npy       their vectors               ◄─┘ line i ↔ row i
    data/filings/embeddings.meta.json model, sizes and digest
         │
-        │ 5-11. (pending) Postgres + search + the agent's tool
+        │ 5. rebuild       store.py   (no Voyage calls)
+        ▼
+   Postgres + pgvector, table chunks   (Docker, 127.0.0.1:5433; a cache, rebuilt in <1 s)
+        │
+        │ 6-11. (pending) search + the agent's tool
         ▼
    the agent asks → we find the closest chunks → we give them to it to answer
 ```
@@ -61,10 +65,14 @@ python -m filings.ingest pretty     # indented copies, for reading by hand
 python -m filings.ingest extract    # Items 1A and 7 to .txt
 python -m filings.ingest embed      # vectors with Voyage (spends tokens)
 python -m filings.chunk             # quick look at the chunks
+
+docker compose -f filings/compose.yaml up -d   # start Postgres (down to stop; down -v also deletes the volume)
+python -m filings.ingest rebuild               # frozen files -> Postgres (no API calls)
 ```
 
 Checks, all offline: `python -m tests.check_filings_edgar` (6/6), `check_filings_extract` (303/303),
-`check_filings_chunk` (57/57), `check_filings_embed` (19/19).
+`check_filings_chunk` (57/57), `check_filings_embed` (19/19). With the container running:
+`check_filings_store` (14/14).
 
 ---
 
@@ -202,6 +210,16 @@ Decisions:
 - **`truncation=False`**: an over-long text is an error, not a vector of half a chunk.
 - **Frozen in git (~9 MB):** anyone who clones the repo gets exactly the same vectors without paying.
 
+The real run (2026-12-14): 2,240 chunks, **1,215,048 tokens**, two groups. Without a payment method on file
+Voyage allows only 3 requests and 10K tokens per minute, and one request of 128 chunks is ~67K tokens, so no
+request could ever pass; with a card on file the free tokens still apply. Checked afterwards, offline:
+
+- `load_embeddings()` OK: (2240, 1024) float32; no NaN, no duplicate rows; a re-run spends nothing.
+- **Every vector has norm 1.0000** (see "Normalized vectors" below).
+- The nearest neighbour of three probe chunks was, every time, **the same company and section in another
+  year** (similarity ~0.93): 10-Ks copy a lot from one year to the next. Year filters are essential, and
+  "change over years" questions will be hard for vectors alone.
+
 ### What Voyage is
 
 A **web service with embedding models**: a remote calculator. You send text, it returns numbers.
@@ -264,25 +282,188 @@ the counts, the dimension and the digest before returning them.
 In Postgres (Task 5) the positional link disappears: each row of the table holds the chunk **and** its vector.
 Order matters only on the way "Voyage → frozen files".
 
+## Normalized vectors
+
+Think of each vector as an **arrow** from the centre (2 numbers instead of 1,024, to draw it):
+
+```
+        ▲
+        │     ↗ B (length 1)
+        │   ↗
+        │ ↗  ) small angle = similar
+        │──────→ A (length 1)
+        └──────────────►
+```
+
+An arrow has a **direction** (where it points) and a **length** (its "norm"). In embeddings **the direction is
+what matters**: two texts about the same thing point the same way. The length means nothing useful.
+
+**Normalized = every arrow has length exactly 1.** Voyage returns them like that (measured: min and max norm
+1.0000).
+
+Two common ways to compare vectors:
+
+- **Cosine**: only the angle between the arrows; ignores the length.
+- **Dot product** (multiply number by number and add up): the angle **and** the length; a longer arrow "wins"
+  even if it points a bit worse.
+
+They are linked by `dot product = length(A) × length(B) × cosine`. With all lengths 1, **they are the same**.
+Consequences:
+
+1. In pgvector, `<=>` (cosine distance) and `<#>` (negative dot product) give **the same ranking**. We use
+   `<=>`, the one that reads without thinking.
+2. `vectors @ vectors.T` in numpy is directly the cosine similarity.
+3. A future model that does **not** normalize would make them differ: measure it, do not assume it.
+
 ## Where Postgres comes in
 
 Voyage **computes** coordinates. Postgres **stores and searches**. Two different jobs.
 
 A file (`embeddings.npy`) cannot search. Postgres with the **pgvector** extension is a database that
-understands vectors. Task 5 creates a table like this:
+understands vectors. The table (`store.py`):
 
 ```
 table chunks
-┌─────────────────────┬────────┬──────┬──────┬────────────────┬──────────────────────┐
-│ chunk_id            │ ticker │ year │ item │ text           │ embedding            │
-├─────────────────────┼────────┼──────┼──────┼────────────────┼──────────────────────┤
-│ xom-fy2022-7-0012   │ xom    │ 2022 │ 7    │ "In early..."  │ [0.012, -0.08, ...]  │
-│ ...  2,240 rows                                                                     │
-└─────────────────────┴────────┴──────┴──────┴────────────────┴──────────────────────┘
+┌───────────────────┬────────┬─────────────┬──────┬──────────┬───────────────┬─────────────────────┬──────────────────────┐
+│ chunk_id (PK)     │ ticker │ fiscal_year │ item │ position │ text          │ embedding           │ tsv (generated)      │
+├───────────────────┼────────┼─────────────┼──────┼──────────┼───────────────┼─────────────────────┼──────────────────────┤
+│ xom-fy2022-7-0012 │ xom    │ 2022        │ 7    │ 12       │ "In early..." │ [0.012, -0.08, ...] │ 'impair':12 'risk':2 │
+│ ...  2,240 rows                                                                                                         │
+└───────────────────┴────────┴─────────────┴──────┴──────────┴───────────────┴─────────────────────┴──────────────────────┘
+table meta: one row, the embeddings.meta.json the table was built from (jsonb)
 ```
 
+- `embedding vector(1024)`: pgvector checks the dimension on every insert (a 512-number vector is an error).
+- `tsv`: the word index for hybrid search (see below). `GENERATED ... STORED`: Postgres computes it from
+  `text` on every insert; nobody writes it.
+- An index **GIN** on `tsv`; **no index on `embedding`**: with 2,240 rows, comparing against all of them
+  (brute force) takes milliseconds. With millions, an HNSW index would avoid comparing against all of them.
+
 The vectors go into Postgres **from the frozen files, without calling Voyage**: if the database is lost, it is
-rebuilt for free in seconds (the `rebuild` command).
+rebuilt for free in under a second.
+
+### The container (`compose.yaml`)
+
+- Image `pgvector/pgvector:pg19-trixie` (Postgres 19.0; tag checked on 2026-12-14).
+- Port **`127.0.0.1:5433`**: only this Mac can connect (without `127.0.0.1`, Docker publishes on `0.0.0.0`,
+  the local network); 5433 because 5432 may be taken by another Postgres.
+- A named volume on `/var/lib/postgresql`: newer Postgres images keep the data in
+  `/var/lib/postgresql/19/docker`, so mounting the old path would lose the data on every `down`.
+- Credentials `filings/filings`: local only, and the data are public filings.
+- A healthcheck with `pg_isready`: "started" only means the process started, not that it accepts connections
+  (the same lesson as the credential proxy).
+
+### `store.py`
+
+| Piece | What it does |
+|---|---|
+| `connect()` | Connects (`FILINGS_DB_URL`, default `postgresql://filings:filings@127.0.0.1:5433/filings`), creates the extension, registers the vector type. If the database is down, fails in 5 s with "start it with docker compose ...". |
+| `rebuild(conn)` | DROP + CREATE + load the 2,240 rows + GIN index + meta, **in one transaction**. Returns the row count. |
+| `insert_planted(...)` | Adds a chunk that is not in the corpus (Task 11, prompt injection): id `planted-xxxxxxxx`, position -1. A rebuild removes it. |
+| `delete_chunk(conn, id)` | Removes one chunk (Task 11 cleans up with it). |
+| `meta(conn)` | The model and chunking the table was built from. Task 6 checks it before searching. |
+
+Decisions:
+
+- **`CREATE EXTENSION` goes in `connect()`, before `register_vector`**, not in `rebuild()` as the plan said.
+  Checked in pgvector's source (0.5.1): `register_vector` looks up the `vector` type and raises
+  `ProgrammingError("vector type not found")` if the extension does not exist yet.
+- **DROP + full load, not an upsert.** An upsert ("insert, or update if the id exists") never touches rows that
+  are no longer in the corpus. Change `CHUNK_SIZE` from 400 to 500 and an Item goes from 186 chunks to 149:
+  chunks 0149-0185 would stay in the table, stale, and keep being found, **without any error**. DROP + load
+  makes the table exactly equal to the frozen files. It also handles a schema change (another model's
+  dimension), which an upsert cannot. In production you would not DROP a live table (it would be empty for a
+  while): you load `chunks_v2` next to it and switch over. Same idea, "replace everything, do not patch".
+- **One transaction.** In Postgres even DROP and CREATE are transactional. Tested: a rebuild with a 512-number
+  vector in the last row failed after 2,239 inserts (`expected 1024 dimensions, not 512`) and the old table
+  was still there, intact, with its meta. Nobody ever sees a half-loaded table.
+- **`executemany`, not `COPY`.** psycopg 3 sends all the rows in a pipeline (no round trip per row); COPY would
+  be faster, but at 2,240 rows it is not worth its extra code.
+- **The GIN index after the inserts**: building it once is faster than updating it per row.
+- **`text` columns, not `varchar(n)`.** In Postgres `text`, `varchar` and `varchar(n)` are stored the same and
+  perform the same; `varchar(n)` is only a length check, and a weak one (`varchar(5)` accepts `"XOM"` or `"8"`).
+  Validating values would be a `CHECK` on the domain (e.g. `item IN ('1A', '7')`). Low value here, because the
+  table is a cache loaded only from checked files, and the check that matters most (`vector(1024)`) is already
+  enforced. `item IN ('1A', '7')` is the one worth adding: a stray `"1a"` would make a filter `item = '1A'`
+  silently miss it.
+
+What `check_filings_store` verifies (14 checks): the port is `127.0.0.1:5433`; the ids in the table equal those
+in `chunks.jsonl` (not just the count); a second rebuild gives the same count; no empty `tsv`; a vector comes
+out **bit for bit** equal to how it went in (both sides are float32); a chunk's nearest neighbour is itself;
+the SQL top 5 equals numpy's top 5; no SPY rows (an ETF files no 10-K); 60 Items; the stored model; a planted
+chunk is added and removed (in a `finally`, so a failed check never leaves it behind).
+
+A chunk's distance to itself is **exactly 0**, not "about 0" (measured on 20 chunks, and on a non-unit
+vector too): cosine distance is `1 - (a·b) / (|a| |b|)`, and for the same vector the numerator and the
+denominator are the same sum, so the division gives exactly 1. Rounding would show only between two
+different, almost equal vectors.
+
+### The `tsv` column: searching by words
+
+`tsv` is **the index at the back of a book**, for each chunk. It is the other way to search, besides
+vectors: by **words**, not by meaning. Postgres turned this sentence:
+
+> "The risks of the Sakhalin project included sanctions; sanctioned assets were impaired."
+
+into:
+
+```
+'asset':10  'impair':12  'includ':7  'project':6  'risk':2  'sakhalin':5  'sanction':8,9
+```
+
+1. It **dropped stop words** ("the", "of", "were"): they are everywhere and distinguish nothing.
+2. It **reduced each word to its stem** (*stemming*): "risks" → `risk`, "impaired" → `impair`, "sanctions"
+   and "sanctioned" → `sanction`. A search for "sanction" finds both.
+3. It **kept each word's position** (`sanction` at 8 and 9): words found close together score higher.
+
+A question goes through the same process, and `@@` asks "does this chunk have all those stems?":
+
+```sql
+-- "impairment of Russian assets"  ->  'impair' & 'russian' & 'asset'
+SELECT chunk_id FROM chunks, plainto_tsquery('english', 'Sakhalin impairment') q
+WHERE tsv @@ q ORDER BY ts_rank_cd(tsv, q) DESC;
+```
+
+Real result: `xom-fy2022-7-0044`, `xom-fy2023-7-0046`, `xom-fy2022-7-0013`, exactly XOM's chunks about the
+Sakhalin impairment. `ts_rank_cd` scores by how often the words appear and how close together. The **GIN
+index** is the list "word → chunks that contain it", so Postgres does not read the 2,240 rows.
+
+Why both, if we have vectors? Each one fails where the other succeeds:
+
+| | Vectors (embedding) | Words (tsv) |
+|---|---|---|
+| Finds | **meaning**: "conflict with Russia" ≈ "war in Ukraine" | **exact words**: "Sakhalin", "Form 8-K", "CHIPS Act" |
+| Fails on | rare names, acronyms, codes: "Sakhalin"'s vector lands "near Russia and oil", among many similar chunks | synonyms: "downturn" does not find "recession" |
+
+Task 7 merges the two lists with **RRF** (Reciprocal Rank Fusion): each chunk gets points for its rank in
+each list, and a chunk high in both wins. That is hybrid search.
+
+A limit seen in the query above: "Russian" stems to `russian` and "Russia" to `russia`, **different stems**,
+so a word search for "Russian" does not find "Russia". Stemming is a mechanical rule on word endings, it does
+not understand language. Vectors do know the two are about the same thing: another reason to combine them.
+
+### Looking at the data by hand
+
+```
+docker compose -f filings/compose.yaml exec db psql -U filings -d filings
+```
+
+```sql
+SELECT ticker, fiscal_year, count(*) FROM chunks GROUP BY 1, 2 ORDER BY 1, 2;        -- rows per filing
+SELECT chunk_id, item, position, left(text, 200) FROM chunks
+WHERE chunk_id = 'xom-fy2022-7-0012';                                                -- one row, no vector
+SELECT chunk_id, (embedding::real[])[1:5], vector_dims(embedding) FROM chunks LIMIT 3; -- a peek at vectors
+SELECT left(tsv::text, 300) FROM chunks WHERE chunk_id = 'xom-fy2022-7-0012';        -- the word index
+SELECT chunk_id, left(text, 120) FROM chunks
+WHERE tsv @@ plainto_tsquery('english', 'Sakhalin') LIMIT 5;                         -- search by words
+SELECT b.chunk_id, round((a.embedding <=> b.embedding)::numeric, 3) AS distance
+FROM chunks a, chunks b WHERE a.chunk_id = 'xom-fy2022-7-0012'
+ORDER BY a.embedding <=> b.embedding LIMIT 5;                                        -- search by vectors
+SELECT data FROM meta;                                                               -- what rebuild stored
+```
+
+`\q` to quit. Any GUI client (DBeaver, TablePlus, the VS Code Postgres extension) connects to
+`127.0.0.1:5433` with user, password and database `filings`.
 
 ### The path of a question
 
@@ -311,27 +492,23 @@ means "about the same thing".
 
 **A rule that cannot be broken: the question must go through the same model as the chunks.** voyage-4-lite and
 voyage-4 coordinates are different maps; comparing a question from one with chunks from the other is like
-looking for a Buenos Aires street on a map of Madrid. No error, just nonsense results. That is why
-`embeddings.meta.json` records the model, and why, if Voyage ever retires voyage-4-lite, everything has to be
-recomputed (about $0.02, but it has to be done).
+looking for a Buenos Aires street on a map of Madrid. No error, just nonsense results. That is why the `meta`
+table records the model, and why, if Voyage ever retires voyage-4-lite, everything has to be recomputed
+(about $0.02, but it has to be done).
 
 **Is Postgres needed?** Honestly, with 2,240 chunks, no: computing the distance to all of them with numpy takes
 about a millisecond. It was chosen in the design for three reasons:
 
 1. **Filters** (company, year, Item) are natural in SQL.
-2. **Hybrid search** (Task 7) uses Postgres full-text search, which finds exact words like "Sakhalin" that an
-   embedding can miss, combined with the vectors in the same query.
+2. **Hybrid search** (Task 7) uses the `tsv` column, combined with the vectors in the same query.
 3. **It is the industry setup**, and learning it is the plan's goal.
-
-With millions of chunks Postgres would also use an index (HNSW) to avoid comparing against all of them; with
-2,240 it is not needed.
 
 ## Three ideas that repeat everywhere
 
 1. **Freeze.** HTML → manifest, text → `.txt`, vectors → `.npy`. Anything expensive, or that can change on the
    internet, is done once and kept. Same as the price CSVs: reproducible.
 2. **Fail loudly.** 2 filings in a year, a 300-character Item, a missing file, chunks that do not match their
-   vectors: all errors, never "carry on". A RAG that searches broken data does not fail: it **answers wrong,
+   vectors, a vector of the wrong dimension: all errors, never "carry on". A RAG that searches broken data does not fail: it **answers wrong,
    with confidence**.
 3. **One offline check per step**, and read the output by hand too: the XOM mistake passed every check.
 
@@ -342,9 +519,9 @@ With millions of chunks Postgres would also use an index (HNSW) to avoid compari
 | 1 | EDGAR download + manifest | done, committed |
 | 2 | Extract Items 1A and 7 | done, committed |
 | 3 | Chunking | done, committed |
-| 4 | Embeddings with a token cap, frozen | code and offline check done; **real run pending** (`python -m filings.ingest embed`), not committed |
-| 5 | Postgres + pgvector (compose on `127.0.0.1:5433`) and `rebuild` from the frozen files | next |
-| 6 | Vector search + retrieval eval (questions labeled by a verbatim quote) | |
+| 4 | Embeddings with a token cap, frozen | done, committed (1,215,048 tokens) |
+| 5 | Postgres + pgvector (compose on `127.0.0.1:5433`) and `rebuild` from the frozen files | done, committed |
+| 6 | Vector search + retrieval eval (questions labeled by a verbatim quote) | next |
 | 7 | Hybrid search: full-text + vectors, merged with RRF (k=60) | |
 | 8 | Reranking with rerank-3-lite; tune chunk size and overlap | |
 | 9 | `search_filings` tool for the agent, with citations | |
