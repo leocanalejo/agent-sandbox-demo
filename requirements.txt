@@ -35,8 +35,11 @@ mdurl==0.1.2
 numpy==2.5.5
 opentelemetry-api==1.45.2
 packaging==26.4
+pgvector==0.5.1
 protobuf-py==0.6.0
 protobuf-py-ext==0.6.0
+psycopg==3.3.10
+psycopg-binary==3.3.10
 pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5

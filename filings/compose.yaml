@@ -1,0 +1,34 @@
+# Postgres + pgvector for the 10-K chunks. Local only, rebuilt from data/filings/ at any time.
+#
+# From the project root:
+#   docker compose -f filings/compose.yaml up -d      # start (the first time it downloads the image)
+#   python -m filings.ingest rebuild                  # load the frozen chunks and embeddings
+#   docker compose -f filings/compose.yaml down       # stop (the data stays in the volume)
+#   docker compose -f filings/compose.yaml down -v    # stop and delete the volume (rebuild reloads it)
+services:
+  db:
+    # Tag checked with docker manifest inspect on 2026-12-14 (pg19-trixie, pg18-trixie and pg17-trixie exist).
+    image: pgvector/pgvector:pg19-trixie
+    environment:
+      # Local-only credentials, the same as in FILINGS_DB_URL. Not a secret: the port is reachable only
+      # from this Mac, and the data are public SEC filings.
+      POSTGRES_USER: filings
+      POSTGRES_PASSWORD: filings
+      POSTGRES_DB: filings
+    ports:
+      # 127.0.0.1: only this Mac can connect (without it, Docker publishes on 0.0.0.0, the local network).
+      # 5433 on the host: 5432 may already be taken by another Postgres.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      # A named volume: the table survives "down" and container re-creation. It is a cache, not the source:
+      # the source of truth is data/filings/ (chunks.jsonl + embeddings.npy) in git.
+      - filings-pgdata:/var/lib/postgresql
+    healthcheck:
+      # "Started" only means the process started; pg_isready says it accepts connections.
+      test: ["CMD-SHELL", "pg_isready -U filings -d filings"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  filings-pgdata:

@@ -5,7 +5,7 @@
     python -m filings.ingest extract     # raw HTML -> data/filings/<ticker>/fy<year>/item_1a.txt, item_7.txt (offline)
     python -m filings.ingest embed       # chunks -> data/filings/chunks.jsonl + embeddings.npy (Voyage, spends tokens)
 
-Later tasks add: rebuild (Task 5).
+    python -m filings.ingest rebuild     # frozen chunks + embeddings -> Postgres (needs: docker compose -f filings/compose.yaml up -d)
 """
 import argparse
 import json
@@ -155,6 +155,7 @@ def main() -> None:
                     help="list every ticker on EDGAR again, instead of reusing the frozen manifest")
     sub.add_parser("pretty", help="write indented copies of the 10-Ks to data/filings/raw/pretty/ (for reading)")
     sub.add_parser("extract", help="extract Items 1A and 7 to data/filings/<ticker>/fy<year>/ (offline)")
+    sub.add_parser("rebuild", help="drop and reload the chunks table in Postgres from the frozen files (no API calls)")
     sub.add_parser("embed", help="embed the chunks with Voyage and freeze them to data/filings/ (uses VOYAGE_API_KEY)")
     args = parser.parse_args()
 
@@ -185,6 +186,12 @@ def main() -> None:
             # The progress up to the last finished group is in embeddings.partial.npz: re-running continues.
             raise SystemExit(f"Stopped: {e}")
         print(f"\nDone: {tokens:,} tokens this run -> data/filings/embeddings.npy")
+
+    elif args.command == "rebuild":
+        from filings import store   # lazy, like embed: download/extract work without psycopg installed
+        with store.connect() as conn:   # "with" closes the connection at the end
+            n = store.rebuild(conn)
+            print(f"{n:,} chunks loaded into Postgres ({store.meta(conn)['model']})")
 
 
 if __name__ == "__main__":
