@@ -1,7 +1,8 @@
-# 10-K RAG: how the corpus is built
+# 10-K RAG: how the corpus is built and searched
 
-Notes on everything in `filings/`, written to be read top to bottom. State as of 2026-12-14: Tasks 1-5 of
-`docs/superpowers/plans/2026-12-10-10k-rag.md` are done (corpus, chunks, frozen embeddings, Postgres store).
+Notes on everything in `filings/`, written to be read top to bottom. State as of 2026-12-14: Tasks 1-8 of
+`docs/superpowers/plans/2026-12-10-10k-rag.md` are done (corpus, chunks, frozen embeddings, Postgres store,
+search with its retrieval eval: vector, hybrid and rerank).
 The design and its reasons are in `docs/superpowers/specs/2026-12-10-10k-rag-design.md`.
 
 ## The idea in one sentence
@@ -49,7 +50,11 @@ Corpus: 10 companies (AAPL, AMZN, GOOGL, JNJ, JPM, KO, MSFT, NVDA, TSLA, XOM) ×
         ▼
    Postgres + pgvector, table chunks   (Docker, 127.0.0.1:5433; a cache, rebuilt in <1 s)
         │
-        │ 6-11. (pending) search + the agent's tool
+        │ 6-8. search      search.py  ──► Voyage (query embedding + rerank)
+        ▼
+   the 5 chunks that best answer the question   (measured by tests/evals/retrieval.py)
+        │
+        │ 9-11. (pending) the agent's tool search_filings
         ▼
    the agent asks → we find the closest chunks → we give them to it to answer
 ```
@@ -68,11 +73,13 @@ python -m filings.chunk             # quick look at the chunks
 
 docker compose -f filings/compose.yaml up -d   # start Postgres (down to stop; down -v also deletes the volume)
 python -m filings.ingest rebuild               # frozen files -> Postgres (no API calls)
+python -m filings.search "question" [ticker] [year]   # quick look (rerank: ~25k Voyage tokens)
+python -m tests.evals.retrieval --mode rerank   # the retrieval eval (--check-quotes: free)
 ```
 
 Checks, all offline: `python -m tests.check_filings_edgar` (6/6), `check_filings_extract` (303/303),
 `check_filings_chunk` (57/57), `check_filings_embed` (19/19). With the container running:
-`check_filings_store` (14/14).
+`check_filings_store` (14/14) and `check_filings_search` (24/24, with fake Voyage clients).
 
 ---
 
@@ -176,8 +183,10 @@ Decisions:
 
 - **A chunk never mixes two chapters**, so we always know exactly which company and year it belongs to.
 - **The `chunk_id` is always the same** for the same input: it is the label that joins a chunk with its vector.
-- **No cutting at sentence ends, yet.** Simple version first; Task 8 measures whether it helps.
-- **400 and 60 are starting values**, not truths. Task 8 tunes them with the retrieval eval.
+- **No cutting at sentence ends, yet.** Simple version first.
+- **400 and 60 are starting values**, not truths. Tuning them was planned for Task 8 and postponed: the
+  measured problem was the order of the results, not how the chunks are cut, and a new size means paying
+  for ~1.2M embedding tokens again. Revisit if the end-to-end eval (Task 10) shows cut-off answers.
 
 ## Step 4: each chunk's "address" (`embed.py`)
 
@@ -435,8 +444,9 @@ Why both, if we have vectors? Each one fails where the other succeeds:
 | Finds | **meaning**: "conflict with Russia" ≈ "war in Ukraine" | **exact words**: "Sakhalin", "Form 8-K", "CHIPS Act" |
 | Fails on | rare names, acronyms, codes: "Sakhalin"'s vector lands "near Russia and oil", among many similar chunks | synonyms: "downturn" does not find "recession" |
 
-Task 7 merges the two lists with **RRF** (Reciprocal Rank Fusion): each chunk gets points for its rank in
-each list, and a chunk high in both wins. That is hybrid search.
+Task 7 merged the two lists with **RRF** (Reciprocal Rank Fusion): each chunk gets points for its rank in
+each list, and a chunk high in both wins. That is hybrid search. **Measured, it was worse than vectors alone**
+with our questions: see "Searching" below.
 
 A limit seen in the query above: "Russian" stems to `russian` and "Russia" to `russia`, **different stems**,
 so a word search for "Russian" does not find "Russia". Stemming is a mechanical rule on word endings, it does
@@ -482,7 +492,7 @@ SELECT data FROM meta;                                                          
         ▼
    the 10 chunks closest to the question
         │
-        │ 3. (Task 8) rerank ──► Voyage reorders them more carefully
+        │ 3. rerank ──► Voyage reads the question next to each one and reorders them (Task 8)
         ▼
    handed to the agent, which answers citing company, year and Item
 ```
@@ -500,8 +510,133 @@ table records the model, and why, if Voyage ever retires voyage-4-lite, everythi
 about a millisecond. It was chosen in the design for three reasons:
 
 1. **Filters** (company, year, Item) are natural in SQL.
-2. **Hybrid search** (Task 7) uses the `tsv` column, combined with the vectors in the same query.
+2. **Hybrid search** (Task 7) uses the `tsv` column. (It was measured and not adopted, but the option is
+   cheap to keep and to measure again.)
 3. **It is the industry setup**, and learning it is the plan's goal.
+
+## Steps 6-8: searching (`search.py`) and measuring it (`tests/evals/retrieval.py`)
+
+`search(query, ticker=None, years=None, items=None, k=5, mode="rerank", candidates=50)` returns the k chunks
+that best answer the question, best first, as `Hit`s (the chunk's fields plus a `score`). It is a plain
+function: no LLM, no knowledge of the agent. Task 9 wraps it as the agent's tool.
+
+| Piece | What it does |
+|---|---|
+| `_filters(...)` | The `WHERE` for the filters that were given. Values go as `%s` parameters, never inside the SQL text (in Task 9 they come from the model). An unknown Item (`"1a"`, `"Item 7"`) is an error: it would match nothing and look like "nothing relevant". |
+| `_check_model(conn)` | The table's embedding model must be the query's (different models = different maps, no error otherwise). |
+| `_vector_search(...)` | One Voyage call for the question's vector, then `ORDER BY embedding <=> vector`. |
+| `_text_search(...)` | Word search on `tsv`, words joined with **OR**, ranked by `ts_rank_cd`. No API calls. |
+| `rrf(rankings)` | Reciprocal Rank Fusion of several ranked lists. Pure function, tested with made-up lists. |
+| `_hybrid_search(...)` | Vector top 50 + word top 50, fused with RRF. |
+| `_rerank_search(...)` | Vector top 50, then Voyage's reranker picks the k best. **The default.** |
+
+The connection and the Voyage client are optional parameters: the eval reuses one connection for all its
+searches, and the offline check (`python -m tests.check_filings_search`, 24 checks) passes a fake client, so it
+spends nothing.
+
+### The retrieval eval
+
+`python -m tests.evals.retrieval --mode vector|hybrid|rerank [--k 5] [--candidates 50]`. Each of the 20 cases
+is a question, optional filters and one or more **verbatim quotes** from the passage that answers it. A case
+hits if a returned chunk contains a quote; its rank is where the first one appears.
+
+- **hit@5**: share of cases whose quote is in the top 5. **MRR**: mean of 1/rank (1 if first, 0.5 if second,
+  0 if missing): it rewards finding it high, not just somewhere.
+- Three question types: **1** one company and year (10 cases, ~40-200 chunks to choose from); **3** across
+  companies, no ticker (5, ~750 chunks); **4** change over years of one company (5, one quote per year).
+- Why quotes and not "the right file": with filters, the right file is almost guaranteed, so a file label
+  would only measure the filter.
+- `--check-quotes` (free, and run before every eval; a bad case stops it before spending): unique ids, each
+  type's shape, the expected files exist and the filters reach them, quotes of at least 5 words, and a quote
+  is a problem only if the filters can also reach **another** file that contains it.
+- The questions were written to share as few words as possible with their quotes (15/20 share none), so the
+  eval measures understanding, not word matching. Remember this when reading the hybrid result.
+
+**The eval can be wrong too.** The first run gave 0.65/0.48. Two of the "misses" were correct answers:
+the search returned another passage that told the same fact (JPM's First Republic purchase, KO leaving
+Russia in the 1A). The rule since then, written above `CASES`: if the same fact is told in several passages,
+add a quote for each; fix a label only when the result is objectively correct, never to turn a real miss
+into a hit.
+
+### Results (2026-12-14, 20 cases, k = 5)
+
+| Mode | hit@5 | MRR | type 1 | type 3 | type 4 |
+|---|---|---|---|---|---|
+| vector | 0.75 | 0.62 | 0.70 / 0.70 | 0.80 / 0.80 | 0.80 / 0.28 |
+| hybrid (RRF, 50 + 50) | 0.50 | 0.33 | 0.60 / 0.53 | 0.40 / 0.12 | 0.40 / 0.14 |
+| **rerank, 50 candidates** | **0.90** | **0.74** | 0.90 / 0.70 | 1.00 / 0.85 | 0.80 / 0.70 |
+| rerank, 20 candidates | 0.85 | 0.71 | | | |
+| rerank, 100 candidates | 0.90 | 0.74 | same as 50 | | |
+
+Files in `tests/evals/results/`: `20261214-172044_retrieval_vector_k5`, `20261214-175128_retrieval_hybrid_k5`,
+`20261214-181411_retrieval_rerank_k5_c50` (and `_c20`, `_c100`). With 20 cases one case is 0.05: the large
+gains are clear, the differences between 20, 50 and 100 candidates are not.
+
+### Hybrid: worse, and why
+
+The first word search found **nothing for any of the 20 questions**: `plainto_tsquery` joins the words with
+AND, and no chunk holds every word of "What happened to Exxon's stake in its Russian oil and gas venture?".
+Joining them with OR fixed that:
+
+```sql
+replace(plainto_tsquery('english', %s)::text, '&', '|')::tsquery
+```
+
+Safe because Postgres quotes every stem (`'exxon' & 'stake'`), so an `&` outside quotes can only be the
+operator. (Intersecting the two lists instead of fusing them was ruled out: it keeps only what both already
+find, which is the opposite of the point, and it gives no order and no fixed size.)
+
+Even with OR, the fused result was worse. Where the right chunk was in each list of 50:
+
+```
+case                         vector | words | hybrid
+who_cut_jobs_2023            1      | -     | 9
+googl_job_cuts               1      | 33    | 10
+xom_sakhalin_expropriation   1      | 11    | 3
+aapl_risks_2021_vs_2023      19     | 4     | 5     <- the one case words rescued
+```
+
+- The word list was worse than the vector list almost everywhere: common words ("oil", "gas", "company")
+  rank many chunks high.
+- RRF did what it is built to do: 20th in both lists (2/80 = 0.025) beats 1st in one (1/61 = 0.016). With one
+  list this noisy, chunks in the middle of both pushed down the vector list's 1st.
+- The word list added no recall: the vector top 50 already held the right chunk in 20/20 cases.
+- The cause is partly the eval: its questions avoid the quotes' words on purpose. Word search shines on exact
+  names ("Sakhalin", "Rivian"), and in Task 9 the **agent** writes the queries and may use them. Measure hybrid
+  again with real queries in the end-to-end eval (Task 10) before discarding it for good.
+
+Not done on purpose: weighting the lists (e.g. words × 0.5) until the number improves. With 20 cases that is
+fitting the method to the eval.
+
+### Rerank: two stages
+
+```
+Stage 1, recall (cheap):   vectors -> top 50        "is the answer in here?"  (yes, 20/20)
+Stage 2, precision (dear): the reranker reads the question next to each of the 50,
+                           scores how well each one answers it, keeps the 5 best
+```
+
+A **vector** is computed for each chunk before any question exists (a *bi-encoder*), so it says what a chunk is
+**about**. "We bought $1.5 billion of bitcoin" and "we lost $101 million on bitcoin" are both about Tesla and
+bitcoin, and their vectors are almost the same. A **reranker** (a *cross-encoder*) reads the question and the
+chunk together, so it can see that only the second answers "how much did Tesla **lose**". It cannot be computed
+in advance, which is why it only reads the 50 candidates and not the 2,240 chunks.
+
+- Voyage SDK 0.6.1: `client.rerank(query, documents, model, top_k, truncation)` returns `results` with
+  `index`, the position in the list sent, not a chunk_id. `_rerank_search` checks the indexes are in range and
+  unique before joining them back (the fake reranker in the check returns them reversed, so a bad join fails).
+- `truncation=False`, as with the embeddings: a chunk too long is an error, not half a chunk judged.
+- A token cap per search (`MAX_RERANK_TOKENS_PER_SEARCH`, 100k), checked **before** sending, with the same
+  estimate as the embeddings: a loop of searches stops instead of spending.
+- Cost: the reranker reads every candidate, ~25k tokens per search with 50 (about $0.0005 with
+  rerank-3-lite), vs ~15 tokens for the query embedding. ~0.7 s per search, embedding included.
+
+What it fixed: type 4's MRR went from 0.28 to 0.70 (it reads which year a passage talks about); the bitcoin
+loss went from missing to 2nd, but only with 50+ candidates, because vectors had it 41st and with 20 it never
+reached the reranker (stage 2 can only reorder what stage 1 hands it); Rivian went from missing to 1st (the
+reranker knows Rivian makes electric trucks; the prediction was that it would not). Still missing: Kenvue, and the vague
+"Apple's outside threats 2021 vs 2023". The price: three cases vectors had 1st dropped to 2nd or 4th (still
+hits). The reranker can be wrong too.
 
 ## Three ideas that repeat everywhere
 
@@ -521,10 +656,10 @@ about a millisecond. It was chosen in the design for three reasons:
 | 3 | Chunking | done, committed |
 | 4 | Embeddings with a token cap, frozen | done, committed (1,215,048 tokens) |
 | 5 | Postgres + pgvector (compose on `127.0.0.1:5433`) and `rebuild` from the frozen files | done, committed |
-| 6 | Vector search + retrieval eval (questions labeled by a verbatim quote) | next |
-| 7 | Hybrid search: full-text + vectors, merged with RRF (k=60) | |
-| 8 | Reranking with rerank-3-lite; tune chunk size and overlap | |
-| 9 | `search_filings` tool for the agent, with citations | |
+| 6 | Vector search + retrieval eval (questions labeled by a verbatim quote) | done, committed (0.75 / 0.62) |
+| 7 | Hybrid search: full-text + vectors, merged with RRF (k=60) | done, measured worse (0.50 / 0.33), not the default |
+| 8 | Reranking with rerank-3-lite; tune chunk size and overlap | rerank done (0.90 / 0.74, the default); chunk size postponed |
+| 9 | `search_filings` tool for the agent, with citations | next |
 | 10 | End-to-end eval with an LLM judge | |
 | 11 | Indirect injection through a planted chunk | |
 | 12 | Docs (README, spec/plan sync) | |

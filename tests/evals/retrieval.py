@@ -319,7 +319,7 @@ def hit(case: RetrievalCase, hits) -> int | None:
     return None
 
 
-def run(mode: str, k: int) -> list[dict]:
+def run(mode: str, k: int, candidates: int) -> list[dict]:
     """Run every case through search() and return one record per case."""
     from filings import store
     from filings.search import search   # imported here: --check-quotes must work without the database
@@ -331,10 +331,10 @@ def run(mode: str, k: int) -> list[dict]:
             hits = search(case.query, ticker=case.ticker,
                           years=list(case.years) if case.years else None,
                           items=list(case.items) if case.items else None,
-                          k=k, mode=mode, conn=conn)
+                          k=k, mode=mode, candidates=candidates, conn=conn)
             rank = hit(case, hits)
             records.append(asdict(case) | {
-                "mode": mode, "k": k, "rank": rank,
+                "mode": mode, "k": k, "candidates": candidates, "rank": rank,
                 "hit_ids": [h.chunk_id for h in hits],
                 "scores": [round(h.score, 4) for h in hits],
             })
@@ -370,6 +370,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Retrieval eval for search()")
     parser.add_argument("--mode", default="vector", choices=["vector", "hybrid", "rerank"])
     parser.add_argument("--k", type=int, default=5)
+    parser.add_argument("--candidates", type=int, default=50,
+                        help="hybrid/rerank: chunks per first-stage search (ignored in vector)")
     parser.add_argument("--check-quotes", action="store_true", help="only validate the cases (offline)")
     args = parser.parse_args()
 
@@ -384,11 +386,12 @@ def main() -> None:
 
     from dotenv import load_dotenv
     load_dotenv()   # VOYAGE_API_KEY for the query embeddings
-    records = run(args.mode, args.k)
+    records = run(args.mode, args.k, args.candidates)
     report(records)
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}_retrieval_{args.mode}_k{args.k}.jsonl"
+    suffix = "" if args.mode == "vector" else f"_c{args.candidates}"   # vector ignores candidates
+    out = RESULTS_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}_retrieval_{args.mode}_k{args.k}{suffix}.jsonl"
     out.write_text("".join(json.dumps(r) + "\n" for r in records))
     print(f"\n-> {out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out}")
 
