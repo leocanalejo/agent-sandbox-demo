@@ -1,0 +1,8 @@
+{
+  "model": "voyage-4-lite",
+  "dim": 1024,
+  "n": 2240,
+  "chunk_size": 400,
+  "chunk_overlap": 60,
+  "digest": "bfe5e3a74601444277ec9e21919c2530b4e64a5847618ea3a0e7efa505dc4b6a"
+}

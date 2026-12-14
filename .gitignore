@@ -17,3 +17,5 @@ agent_sdk/workspace/
 
 # raw 10-K HTML downloaded from EDGAR (cache; the extracted text is what gets frozen)
 data/filings/raw/
+# progress of an interrupted embedding run (the finished embeddings.npy is committed)
+data/filings/embeddings.partial.npz

@@ -3,8 +3,9 @@
     python -m filings.ingest download    # EDGAR -> data/filings/raw/*.html + data/filings/manifest.json
     python -m filings.ingest pretty      # indented copies for reading: data/filings/raw/pretty/<ticker>_fy<year>_<accession>.html
     python -m filings.ingest extract     # raw HTML -> data/filings/<ticker>/fy<year>/item_1a.txt, item_7.txt (offline)
+    python -m filings.ingest embed       # chunks -> data/filings/chunks.jsonl + embeddings.npy (Voyage, spends tokens)
 
-Later tasks add: embed (Task 4), rebuild (Task 5).
+Later tasks add: rebuild (Task 5).
 """
 import argparse
 import json
@@ -154,6 +155,7 @@ def main() -> None:
                     help="list every ticker on EDGAR again, instead of reusing the frozen manifest")
     sub.add_parser("pretty", help="write indented copies of the 10-Ks to data/filings/raw/pretty/ (for reading)")
     sub.add_parser("extract", help="extract Items 1A and 7 to data/filings/<ticker>/fy<year>/ (offline)")
+    sub.add_parser("embed", help="embed the chunks with Voyage and freeze them to data/filings/ (uses VOYAGE_API_KEY)")
     args = parser.parse_args()
 
     if args.command == "download":
@@ -170,6 +172,19 @@ def main() -> None:
         failures = extract()
         print(f"\n{failures} filing(s) failed" if failures else "\nAll filings extracted")
         raise SystemExit(1 if failures else 0)
+    elif args.command == "embed":
+        # Imported here, not at the top: filings.chunk imports this module (MANIFEST, item_path), so a
+        # top-level import would be circular. It also keeps download/extract working without voyageai.
+        from filings.chunk import load_chunks
+        from filings.embed import TokenCapExceeded, embed_corpus
+        chunks = load_chunks()
+        print(f"{len(chunks):,} chunks")
+        try:
+            tokens = embed_corpus(chunks)
+        except TokenCapExceeded as e:
+            # The progress up to the last finished group is in embeddings.partial.npz: re-running continues.
+            raise SystemExit(f"Stopped: {e}")
+        print(f"\nDone: {tokens:,} tokens this run -> data/filings/embeddings.npy")
 
 
 if __name__ == "__main__":
