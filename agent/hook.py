@@ -28,6 +28,13 @@ PRICES = {   # USD per million tokens: (input, output)
 }
 ANSWER_TOLERANCE = 0.02
 TRUSTED_TOOLS = ("run_code", "get_prices")   # never describe_ticker: its text can come from a third party
+# (nor search_filings: 10-K text is written by the companies)
+# Tools that bound their own output: run_code truncates per part, search_filings returns a fixed 5 chunks
+# (~13k characters). Cutting search_filings at MAX_OUTPUT_LENGTH would leave the model less than one chunk.
+SELF_LIMITED_TOOLS = ("run_code", "search_filings")
+# Anthropic (sk-ant-), E2B (e2b_) and Voyage (pa-) keys. pa- needs 20+ characters after it: it is a short
+# prefix, and filing text that search_filings returns could hold a word like "pa-based".
+KEY_REGEX = re.compile(r"(?:sk-ant-|e2b_)[A-Za-z0-9_-]+|pa-[A-Za-z0-9_-]{20,}")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2})?")   # also pandas' "2022-12-30 00:00:00"
 THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}\b)")
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
@@ -85,9 +92,9 @@ def post_tool_use(tool_name: str, tool_input: dict, text: str, is_error: bool) -
     Returns the text, possibly modified, that reaches the model.
     """
     if GUARDRAILS:
-        text = re.sub(r"(sk-ant-|e2b_)[A-Za-z0-9_-]+", "[REDACTED]", text)
+        text = KEY_REGEX.sub("[REDACTED]", text)
 
-    if len(text) > MAX_OUTPUT_LENGTH and tool_name != "run_code":
+    if len(text) > MAX_OUTPUT_LENGTH and tool_name not in SELF_LIMITED_TOOLS:
         text = text[:MAX_OUTPUT_LENGTH] + "\n[The result was truncated because it was too long.]"
 
     logger.info("Tool: %s, Error: %s, Length: %d", tool_name, is_error, len(text))

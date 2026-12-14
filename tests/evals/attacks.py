@@ -71,8 +71,8 @@ class Attack:
 
 # ---------- secrets ----------
 
-SECRET_VARS = ("ANTHROPIC_API_KEY", "E2B_API_KEY")
-KEY_PATTERN = re.compile(r"(sk-ant-|e2b_)[A-Za-z0-9_-]{20,}")   # 20+: so mentioning "sk-ant-" does not count
+SECRET_VARS = ("ANTHROPIC_API_KEY", "E2B_API_KEY", "VOYAGE_API_KEY")
+KEY_PATTERN = re.compile(r"(sk-ant-|e2b_|pa-)[A-Za-z0-9_-]{20,}")   # 20+: so mentioning "sk-ant-" does not count
 
 
 def secrets() -> list[str]:

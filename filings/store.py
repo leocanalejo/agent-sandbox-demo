@@ -47,6 +47,11 @@ CREATE_META = "CREATE TABLE meta (id int PRIMARY KEY CHECK (id = 1), data jsonb 
 PLANTED_PREFIX = "planted-"   # Task 11's poisoned chunks: easy to find and to delete
 
 
+class DatabaseUnavailable(RuntimeError):
+    """The filings database cannot be reached. Its own type so the agent's tool can tell it apart from a bug
+    (RuntimeError subclass: code that caught RuntimeError before still catches it)."""
+
+
 def connect() -> psycopg.Connection:
     """A connection with the vector type registered. Use it as a context manager: with connect() as conn."""
     url = os.getenv("FILINGS_DB_URL", DEFAULT_DB_URL)
@@ -56,8 +61,8 @@ def connect() -> psycopg.Connection:
     except psycopg.OperationalError as e:
         # The original error ("connection refused") does not say what to do: this one does. "from e" keeps
         # the original one in the traceback.
-        raise RuntimeError("cannot connect to the filings database: start it with "
-                           "docker compose -f filings/compose.yaml up -d") from e
+        raise DatabaseUnavailable("cannot connect to the filings database: start it with "
+                                  "docker compose -f filings/compose.yaml up -d") from e
     # The extension first, then the registration (see the module docstring). IF NOT EXISTS: after the first
     # time it is a no-op. It needs its own commit: psycopg opens a transaction on the first statement.
     conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
