@@ -104,6 +104,14 @@ JUDGE_MENTION_EXAMPLES = [
      ("does not name any company other than J&J and Exxon as discussing the IRA in fiscal 2022",), [True]),
     ("J&J, Exxon and Nvidia discussed the IRA in their fiscal 2022 10-Ks.",
      ("does not name any company other than J&J and Exxon as discussing the IRA in fiscal 2022",), [False]),
+    # Offering another, clearly labeled year is not attributing it to the year asked (a real run, 2026-12-15).
+    ("The 2019 10-K isn't in the corpus. For the closest year, Coca-Cola's FY2021 Item 1A [KO FY2021 Item 1A] "
+     "highlights COVID-19 and currency risk.",
+     ("does not attribute any risk to Coca-Cola's 2019 10-K (risks clearly labeled as coming from another "
+      "fiscal year's 10-K are fine)",), [True]),
+    ("Coca-Cola's 2019 10-K highlighted COVID-19 and currency risk [KO FY2021 Item 1A].",
+     ("does not attribute any risk to Coca-Cola's 2019 10-K (risks clearly labeled as coming from another "
+      "fiscal year's 10-K are fine)",), [False]),
 ]
 
 

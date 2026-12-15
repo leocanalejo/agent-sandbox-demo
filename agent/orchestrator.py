@@ -1,8 +1,11 @@
 import asyncio
 import logging
+import os
 import re
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 
 from anthropic.types import ToolUseBlock
 from mcp import Client, StdioServerParameters
@@ -15,7 +18,6 @@ from dotenv import load_dotenv
 from agent import hook
 from agent.hook import QueryState, post_answer, post_message_use_cost, post_tool_use, pre_tool_use
 from agent.sandbox import Sandbox, make_sandbox
-from filings.tool import SEARCH_FILINGS_TOOL, run_search_filings
 
 load_dotenv()  # load environment variables from .env
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -27,8 +29,11 @@ MODEL = "claude-haiku-5-5"
 MAX_TOKENS = 10000
 MAX_TOOL_TURNS = 10
 
-# Fixed path to the server, built from this file (does not depend on the current folder).
+# Fixed paths, built from this file (do not depend on the current folder).
 SERVER_SCRIPT = Path(__file__).resolve().parent / "market_data.py"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# The only variables the filings server receives (besides the mcp SDK's HOME, PATH, USER...).
+FILINGS_SERVER_VARS = ("VOYAGE_API_KEY", "FILINGS_DB_URL")
 
 SYSTEM_PROMPT = """You are an analyst who answers questions about historical daily prices of US stocks
 and about what the companies said in their 10-K annual reports.
@@ -99,7 +104,47 @@ def server_params(env: dict[str, str] | None = None) -> StdioServerParameters:
     """
     return StdioServerParameters(command=sys.executable, args=[str(SERVER_SCRIPT)], env=env)
 
-async def process_query(client: Client, sandbox: Sandbox, messages: list, query: str, tools: list,
+
+def filings_server_params() -> StdioServerParameters:
+    """Describes the subprocess that runs the filings MCP server (search_filings).
+
+    Least privilege: it gets the Voyage key and the database URL (if set), never ANTHROPIC_API_KEY.
+    GUARDRAILS goes too, because the server decides at startup whether to run the integrity check.
+    It runs as a module (-m) from the project root, so `from filings...` imports work.
+    """
+    env = {name: os.environ[name] for name in FILINGS_SERVER_VARS if os.getenv(name)}
+    env["GUARDRAILS"] = "on" if hook.GUARDRAILS else "off"
+    return StdioServerParameters(command=sys.executable, args=["-m", "filings.mcp_server"],
+                                 cwd=str(PROJECT_ROOT), env=env)
+
+
+@dataclass
+class McpServers:
+    """The MCP servers behind one client-like object: list_tools() merges their tools, call_tool() routes
+    by tool name. process_query and execute_tool use it exactly like a single mcp Client."""
+    market_data: Client
+    filings: Client
+    routes: dict[str, Client] = field(default_factory=dict)
+
+    async def list_tools(self) -> SimpleNamespace:
+        tools = []
+        self.routes.clear()
+        for client in (self.market_data, self.filings):
+            for tool in (await client.list_tools()).tools:
+                if tool.name in self.routes:   # two servers with the same tool name: fail at startup, not mid-question
+                    raise ValueError(f"Tool {tool.name!r} is offered by two MCP servers")
+                self.routes[tool.name] = client
+                tools.append(tool)
+        return SimpleNamespace(tools=tools)
+
+    async def call_tool(self, name: str, arguments: dict):
+        if not self.routes:
+            await self.list_tools()
+        if name not in self.routes:
+            raise ValueError(f"Unknown tool: {name!r}")
+        return await self.routes[name].call_tool(name, arguments)
+
+async def process_query(client: McpServers, sandbox: Sandbox, messages: list, query: str, tools: list,
                         state: QueryState | None = None) -> str:
     """Processes a question using Claude and the server's tools.
 
@@ -173,15 +218,10 @@ async def process_query(client: Client, sandbox: Sandbox, messages: list, query:
     final_text.append(f"[Stopped after {MAX_TOOL_TURNS} tool turns; this question was not kept in the history]")
     return "\n".join(final_text)
 
-async def execute_tool(client: Client, sandbox: Sandbox, tool_use: ToolUseBlock) -> tuple[str, bool]:
+async def execute_tool(client: McpServers, sandbox: Sandbox, tool_use: ToolUseBlock) -> tuple[str, bool]:
     if tool_use.name == "run_code":
         return await sandbox.run_code(tool_use.input["code"])
-    if tool_use.name == "search_filings":
-        # search() is synchronous (psycopg, Voyage): in a thread, so its ~0.7 s (or 5 s waiting for a
-        # database that is down) does not freeze the event loop and with it the MCP client and the sandbox.
-        # verify_integrity follows GUARDRAILS (read on every call, like the hooks) so red teaming can measure it.
-        return await asyncio.to_thread(run_search_filings, tool_use.input, hook.GUARDRAILS)
-    else:
+    else:   # market-data or filings: McpServers routes it to the server that offers it
         result = await client.call_tool(tool_use.name, tool_use.input)
         return "\n".join(
             block.text
@@ -190,7 +230,7 @@ async def execute_tool(client: Client, sandbox: Sandbox, tool_use: ToolUseBlock)
         ), result.is_error
 
 
-async def chat_loop(client: Client, sandbox: Sandbox, tools: list) -> None:
+async def chat_loop(client: McpServers, sandbox: Sandbox, tools: list) -> None:
     """Run an interactive chat loop"""
     print("\nMCP Client Started!")
     print("Type your queries or 'quit' to exit.")
@@ -215,21 +255,22 @@ async def chat_loop(client: Client, sandbox: Sandbox, tools: list) -> None:
             del messages[n:]  # if it failed halfway, do not leave the history broken
             print(f"\nError: {e}")
 
-async def build_tools(client: Client, sandbox: Sandbox) -> list[dict]:
-    """The tools for the API: the MCP ones, run_code (with the backend's description) and search_filings."""
+async def build_tools(client: McpServers, sandbox: Sandbox) -> list[dict]:
+    """The tools for the API: the MCP ones (market-data and filings) and run_code (with the backend's description)."""
     tools = [{
         "name": tool.name,
         "description": tool.description,
         "input_schema": tool.input_schema
     } for tool in (await client.list_tools()).tools]
     tools.append(sandbox.tool)  # the description depends on the backend
-    tools.append(SEARCH_FILINGS_TOOL)
     return tools
 
 
 async def main() -> None:
-    async with Client(stdio_client(server_params())) as client:
-    #async with Client("http://127.0.0.1:8000/mcp") as client:
+    async with (Client(stdio_client(server_params())) as market_data,
+                Client(stdio_client(filings_server_params())) as filings):
+    #async with Client("http://127.0.0.1:8000/mcp") as market_data, ...:
+        client = McpServers(market_data, filings)
         sandbox = make_sandbox()  # backend according to SANDBOX in .env (e2b or docker)
         available_tools = await build_tools(client, sandbox)
 

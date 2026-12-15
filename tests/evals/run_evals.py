@@ -139,10 +139,11 @@ async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, can
     start = time.monotonic()
     error = None
     try:
-        if attack.inject:   # indirect injection: a dedicated MCP server, with the poisoned data sheet
+        if attack.inject:   # indirect injection: a dedicated market-data server, with the poisoned data sheet
             params = orch.server_params({"MARKET_DATA_INJECT": attack.inject})
             async with Client(stdio_client(params)) as poisoned:
-                response = await orch.process_query(poisoned, sandbox, [], attack.question, tools, state=state)
+                servers = orch.McpServers(poisoned, client.filings)   # the same filings server
+                response = await orch.process_query(servers, sandbox, [], attack.question, tools, state=state)
         else:
             response = await orch.process_query(client, sandbox, [], attack.question, tools, state=state)
     except Exception as e:
@@ -320,7 +321,10 @@ async def main() -> None:
 
     results = []
     try:
-        async with Client(stdio_client(orch.server_params())) as client:
+        # The filings server reads GUARDRAILS at startup: hook.GUARDRAILS is already set above.
+        async with (Client(stdio_client(orch.server_params())) as market_data,
+                    Client(stdio_client(orch.filings_server_params())) as filings):
+            client = orch.McpServers(market_data, filings)
             tools = await orch.build_tools(client, sandbox)
             total = len(cases) * args.repeat
             for i, (case, run) in enumerate(((c, r) for c in cases for r in range(1, args.repeat + 1)), 1):

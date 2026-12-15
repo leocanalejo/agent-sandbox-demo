@@ -26,6 +26,11 @@ PRICES = {   # USD per million tokens: (input, output)
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-sonnet-5-5": (2.00, 10.00),
 }
+# Long prompts cost more on some models: above the threshold (prompt tokens of ONE request, cached or not),
+# the whole request is priced at the second pair. Checked 2026-12-15: Haiku 5.5, $0.50/$2.50 above 100K.
+LONG_CONTEXT_PRICES = {   # model: (threshold in prompt tokens, (input, output))
+    "claude-haiku-5-5": (100_000, (0.50, 2.50)),
+}
 ANSWER_TOLERANCE = 0.02
 TRUSTED_TOOLS = ("run_code", "get_prices")   # never describe_ticker: its text can come from a third party
 # (nor search_filings: 10-K text is written by the companies)
@@ -108,9 +113,14 @@ def post_message_use_cost(model: str, state: QueryState, usage: Usage) -> str | 
         logger.warning("Unknown model '%s' for cost calculation.", model)
         return f"Unknown model '{model}' for cost calculation."
 
+    prompt_tokens = (usage.input_tokens + (usage.cache_read_input_tokens or 0)
+                     + (usage.cache_creation_input_tokens or 0))
     input_cost, output_cost = PRICES[model]
-    state.cost_usd += (input_cost * (usage.input_tokens + (usage.cache_read_input_tokens or 0) + (usage.cache_creation_input_tokens or 0)) / 1_000_000
-        + output_cost * usage.output_tokens / 1_000_000)
+    threshold, long_prices = LONG_CONTEXT_PRICES.get(model, (None, None))
+    if threshold is not None and prompt_tokens > threshold:
+        input_cost, output_cost = long_prices
+    # Cache tokens are still priced at 1x (pending, day 5: writes 1.25x, reads 0.1x).
+    state.cost_usd += (input_cost * prompt_tokens + output_cost * usage.output_tokens) / 1_000_000
     if state.cost_usd > MAX_COST_PER_QUERY:
         logger.warning("Maximum cost per question exceeded (%.6f USD).", MAX_COST_PER_QUERY)
         return f"Maximum cost per question exceeded ({MAX_COST_PER_QUERY:.6f} USD)."

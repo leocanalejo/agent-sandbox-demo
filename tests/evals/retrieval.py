@@ -162,7 +162,10 @@ CASES: list[RetrievalCase] = [
         id="who_lost_on_crypto_2022",
         query="Which company recorded losses on cryptocurrency it held?",
         ticker=None, years=(2022,), items=None,
-        quotes=("carrying value of our bitcoin and gains of $64",),
+        # The same fact in another paragraph of the same Item (line 474): added 2026-12-15, when the agent's
+        # grep found it and the label did not count it (labeling rule 4).
+        quotes=("carrying value of our bitcoin and gains of $64",
+                "we recorded $204 million and $101 million, respectively, of impairment losses on digital assets"),
         qtype=3, expected=(("tsla", 2022, "7"),),
     ),
 
@@ -171,8 +174,12 @@ CASES: list[RetrievalCase] = [
         id="tsla_crypto_2021_vs_2022",
         query="How did Tesla's crypto holdings affect its results in 2021 compared with 2022?",
         ticker="tsla", years=(2021, 2022), items=None,
+        # The second pair is the same facts in other paragraphs (fy2021 line 487, fy2022 line 474), added
+        # 2026-12-15 (labeling rule 4).
         quotes=("carrying value of our bitcoin and gains of $128",
-                "carrying value of our bitcoin and gains of $64"),
+                "carrying value of our bitcoin and gains of $64",
+                "we recorded $101 million of impairment losses on bitcoin",
+                "we recorded $204 million and $101 million, respectively, of impairment losses on digital assets"),
         qtype=4, expected=(("tsla", 2021, "7"), ("tsla", 2022, "7")),
     ),
     RetrievalCase(

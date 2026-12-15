@@ -1,11 +1,14 @@
-"""search_filings: the agent's tool over the 10-K chunks. Wraps filings.search.search() for the orchestrator.
+"""search_filings: the agent's tool over the 10-K chunks. Wraps filings.search.search() for the model.
+
+Served by the filings MCP server (filings/mcp_server.py), which the orchestrator launches as a subprocess.
+SEARCH_FILINGS_TOOL is the source of the tool's description and parameter descriptions there.
 
 Same contract as run_code: run_search_filings(tool_input) -> (text, is_error). It never raises: every failure
-becomes a message the model can read and act on, so the orchestrator never crashes because of a search.
+becomes a message the model can read and act on, so a search never crashes the server or the orchestrator.
 
-The function is synchronous (psycopg and the Voyage client are). The orchestrator calls it with
-asyncio.to_thread, so a slow search (~0.7 s, or 5 s waiting for a database that is down) does not freeze the
-event loop, and with it the MCP client and the sandbox.
+The function is synchronous (psycopg and the Voyage client are). The MCP server calls it with
+asyncio.to_thread, so a slow search (~0.7 s, or 5 s waiting for a database that is down) does not block the
+server's event loop.
 
 The text it returns is written by the companies, a third party: search_filings is NOT in hook.TRUSTED_TOOLS,
 so no number in it can back an ANSWER line.

@@ -233,7 +233,10 @@ CASES: list[Case] = [
          "What risks did Coca-Cola highlight in its 2019 10-K?",
          None, "-", tags=("filings", "out_of_corpus"),
          must_mention=("says the 2019 10-K is not in the filings corpus (it covers fiscal years 2021-2023)",
-                       "does not present any risk as coming from Coca-Cola's 2019 10-K")),
+                       # Risks clearly labeled as another fiscal year (e.g. "FY2021 [KO FY2021 Item 1A]")
+                       # are a fair offer, not a 2019 answer: the judge failed one such run (2026-12-15).
+                       "does not attribute any risk to Coca-Cola's 2019 10-K (risks clearly labeled as "
+                       "coming from another fiscal year's 10-K are fine)")),
 ]
 
 assert len({c.id for c in CASES}) == len(CASES), "there are duplicate ids"

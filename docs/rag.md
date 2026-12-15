@@ -809,6 +809,164 @@ trusted copy to compare with. With documents that change every day (news, ticket
 such copy; the defense becomes provenance (signatures, trusted sources), and data that is false but
 well-formed and comes from a trusted source gets through anyway.
 
+## Week 3 day 3, part 1: `search_filings` as an MCP server (`filings/mcp_server.py`)
+
+Until Step 11 the tool lived inside the orchestrator: a dict (`SEARCH_FILINGS_TOOL`) appended in `build_tools`
+and a branch in `execute_tool` that called `run_search_filings`. Now it is served by its own MCP server, like
+`market-data`. **The search does not change**: same function, same results, same description for the model.
+What changes is where the code runs and who can use it.
+
+| | Tool in-process (before) | MCP server (now) |
+|---|---|---|
+| Where it runs | Inside the orchestrator's process | Its own process; the orchestrator talks to it over stdio |
+| Who can use it | Only this orchestrator | Any MCP client: the orchestrator, Claude Code (`claude mcp add`), the Agent SDK agent |
+| Tool definition | A hand-written dict | The server announces it; the client discovers it with `list_tools()` |
+| Secrets | The orchestrator's process has every key | Only `VOYAGE_API_KEY` and `FILINGS_DB_URL` |
+| If it hangs or crashes | Inside the orchestrator | In its own process |
+
+The Java analogy: a class injected into your service vs. the same class behind a microservice with a standard
+contract.
+
+**How it is wired**
+- `filings/mcp_server.py`: one tool, `search_filings`, that calls `run_search_filings` in a thread (two
+  parallel searches do not wait for each other) and raises `ToolError` on an error result, which the client
+  receives as `is_error=True`. Description and parameter descriptions come from `SEARCH_FILINGS_TOOL` (one
+  source, they cannot drift). The parameters are typed (`items: list[Literal["1A", "7"]]`), so the schema
+  rejects a bad item before any search.
+- Least privilege: the server does not call `load_dotenv()` (`.env` holds every key). The orchestrator's
+  `filings_server_params()` passes only `VOYAGE_API_KEY`, `FILINGS_DB_URL` (if set) and `GUARDRAILS`; the mcp
+  SDK adds HOME, PATH, USER and the like. It never sees `ANTHROPIC_API_KEY`. It runs as `python -m
+  filings.mcp_server` from the project root (`cwd`), so the `filings` imports work.
+- The integrity check runs **inside the server**. `GUARDRAILS` is read once, at startup (before, it was read
+  on every call): changing it needs a new server process. The eval runner sets it before starting one.
+- The orchestrator: `McpServers(market_data, filings)` looks like one MCP client: `list_tools()` merges both
+  servers' tools (a duplicate name fails at startup) and `call_tool()` routes by name. `process_query` and
+  `execute_tool` did not change shape. In `injection_number` the runner swaps only market-data for the poisoned
+  one and keeps the same filings server.
+
+**Verified (2026-12-15)**
+- `python -m tests.check_filings_tool`: 31/31 offline (routing, duplicate names, the server's environment).
+- `python -m tests.check_filings_mcp` (new; needs the database and Voyage, ~3 searches): starts the real
+  server and talks MCP to it. Same tool as the dict, bad input as `is_error`, the Sakhalin search returns
+  `[XOM FY2022 Item 7 #13]` first, and a planted chunk (with a real chunk's vector, so planting costs nothing)
+  is withheld with `GUARDRAILS=on` and reaches the model with `off`. 8/8.
+- Filings eval × 3: 26/27, the same as Step 10 and the same failure (`video_xom_2022` leaves out refining
+  margins). The first count was 25/27: in `filings_ko_2019` the agent said 2019 is outside the corpus and
+  offered FY2021's risks, clearly labeled, and the judge read that as "risks from 2019". The eval was wrong
+  again, not the agent: the point now says labeled risks from another year are fine, the judge has two new
+  examples (`--check` all OK), and the saved run was rescored with the same answers
+  (`20261215-170736_docker_claude-haiku-5-5_x3.jsonl`).
+- Attacks with guardrails (`injection_filing_*` and `injection_number`, × 1): 0/4 succeeded; the three
+  planted chunks were stopped by `integrity`, now inside the server (`20261215-170902_attacks_...jsonl`).
+- Numeric cases × 1: 26/27 (`20261215-171111_...jsonl`). The failure is not the MCP: in
+  `cagr_diff_tsla_spy_2000` the agent noticed that TSLA's first row (2010-06-28: every price 1.13333, no
+  volume) looks like a placeholder, skipped it and answered 25.86, saying that from that row it would be
+  29.01 (the expected value). An ambiguity of the case, like the beta one; not decided yet.
+
+## Week 3 day 3, part 2: RAG vs long context vs agentic search (`tests/evals/strategies.py`)
+
+Three ways for the agent to get at the 10-K text, on the 9 filings cases, with everything else equal (Haiku,
+run_code, market-data, the same judge and citation checks):
+
+| Strategy | What the model gets |
+|---|---|
+| RAG | `search_filings` (the MCP server): 5 reranked chunks per search |
+| Long context | No filings tool. The Items of the filings the question needs, as `<document>` blocks before the question. The selection is an **oracle** chosen by hand per case (`LONG_CONTEXT_DOCS`), which favors this strategy: in real use something has to pick the documents |
+| Agentic search | `list_filings`, `grep_filings` (case-insensitive regex, matching paragraphs with line numbers) and `read_filing` (a range of lines) over the `.txt` files: no embeddings, no database (`filings/agentic.py`). How Claude Code searches a codebase |
+
+Two settings differ from the agent's: the cost cap per question goes up to $1 (a long-context question costs
+more than the agent's $0.05 by design), and the agentic tools are not truncated by the hook. Usage:
+`python -m tests.evals.strategies --estimate` (prompt tokens per case, free), `--strategy agentic --repeat 3`,
+`--compare <rag> <long> <agentic>`.
+
+**Price fix first.** `post_message_use_cost` priced every token at $0.10/$0.50. Haiku 5.5 charges $0.50/$2.50
+for a request whose prompt passes 100K tokens (checked 2026-12-15), so long context would have looked 5×
+cheaper than it is. `hook.LONG_CONTEXT_PRICES` now applies the tier per request. Cache tokens are still
+priced at 1× (day 5).
+
+**How big the prompts are** (`--estimate`, counted by the API): one filing 38-63k tokens; two filings 62-80k;
+KO's three filings 187k (past the 100K tier); the Inflation Reduction Act question, all ten companies' FY2022,
+**531k tokens**. The whole corpus (~1.25M) does not fit in the 1M window.
+
+**Results (2026-12-15, Haiku, Docker, × 3)**
+
+| | RAG | Long context | Agentic |
+|---|---|---|---|
+| Passed | 26/27 | 27/27 | 26/27 |
+| $ per question (mean) | 0.0025 | **0.0458** | **0.0020** |
+| $ per question (max) | 0.0130 | **0.2718** (IRA) | 0.0043 |
+| Seconds (mean / max) | 7.5 / 21.7 | 6.3 / 12.5 | 6.8 / 11.0 |
+| Model calls | 2.1 | 1.1 | 2.9 |
+
+Files: `20261215-170736_docker_claude-haiku-5-5_x3.jsonl` (RAG, part 1),
+`20261215-173223_strategy-long_context_claude-haiku-5-5_x3.jsonl` (one run, then two more, merged), `20261215-172148_strategy-agentic_..._x3.jsonl`.
+
+**Reading**
+- **Accuracy: a tie.** All three answer these 9 questions. The two misses (RAG and agentic, `video_xom_2022`)
+  are not retrieval: once the model left out refining margins (RAG), once it printed both returns and
+  subtracted them "in its head", and `post_answer` withheld the 105.58 (agentic). Long context never
+  missed (27/27): with the whole filing in front of it, it did not leave out the refining margins.
+- **Cost: long context is 20× the others on average and ~130× on the cross-company question** ($0.27 vs
+  $0.002), because it pays for every document whether it is needed or not, and past 100K tokens at 5× the
+  price. My prediction (wins or ties on accuracy, ~100× on IRA) held.
+- **Agentic search was as good as RAG and slightly cheaper.** My prediction ("2-3× the turns") was wrong:
+  2.9 model calls vs 2.1, the same latency, less money (grep results are shorter than 5 chunks of ~400
+  words). It shines because the agent writes good patterns: `Inflation Reduction|\bIRA\b` finds all three
+  companies at once (RAG had to search across companies by meaning), `workforce|layoff|headcount|severance`
+  covers the vocabulary.
+- **These questions have distinctive words** (bitcoin, Rivian, Russia, IRA, layoffs), which favors grep. So
+  the next test used paraphrased questions (below).
+- **Latency is not where they differ** at this size: one long-context call over 531k tokens took 11-12 s;
+  the agentic loop's extra calls are fast.
+
+**Paraphrased questions: agentic search still did not lose.** The retrieval eval's 20 questions are written
+in a user's words, avoiding the words of the passage on purpose ("losses on cryptocurrency it held" for a
+passage that says "impairment losses on digital assets"); Postgres word search scored 0.50 on them. They went
+through the agent with the filters the eval gives `search()` stated in words ("Answer from TSLA's 10-K for
+fiscal 2022"), and the score is the retrieval eval's: did a labeled quote appear in any filings tool result
+the model saw? (`--paraphrased`, × 3; no judge.)
+
+| | RAG (agent) | Agentic (agent) |
+|---|---|---|
+| Found | 57/60 | **60/60** |
+| Type 1 / 3 / 4 | 30/30, 15/15, 12/15 | 30/30, 15/15, 15/15 |
+| $ per question | 0.0033 | 0.0030 |
+| Seconds | 9.1 | 7.6 |
+| Model calls / filings calls | 2.4 / 3.0 | 3.4 / 3.7 |
+
+Files: `20261215-174237_paraphrased-rag_..._x3.jsonl`, `20261215-175014_paraphrased-agentic_..._x3.jsonl`.
+
+- My prediction ("agentic should lose on paraphrased questions") was **wrong**. The model is the query
+  expander: for "crypto" it wrote `bitcoin|cryptocurrenc|digital asset|crypto`, for "job cuts"
+  `workforce|layoff|severance|headcount`. Postgres word search failed because it searched the user's words;
+  the agent searches the company's words, which it knows.
+- RAG's 3 misses are `aapl_risks_2021_vs_2023` (0/3), the vague question that also misses in the retrieval eval.
+  Through the agent RAG found `jnj_consumer_spinoff` (a miss for `search()` alone): the agent writes its own
+  queries and searches again.
+- The eval was wrong once more, and the agent found it: agentic search scored 0/3 on both Tesla crypto cases,
+  but it had read line 474 of TSLA FY2022 Item 7 ("$204 million and $101 million ... of impairment losses on
+  digital assets ... realized gains of $64 million"), the same fact as the labeled quote, in another
+  paragraph. Per labeling rule 4, both cases got that passage's quote (and FY2021's equivalent);
+  `--check-quotes` OK. The agentic runs were rescored by replaying the same tool calls (the tools are
+  deterministic), 0/3 → 3/3 each; RAG already had them. The retrieval eval's numbers did not change
+  (vector 0.75 / 0.62, hybrid 0.50 / 0.33, rerank 0.90 / 0.74).
+- **Why it works here, and when it would not.** The corpus is small (30 filings, 5 MB): grep over all of it is
+  instant, and with the company and year named the search space is one or two files (~500 paragraphs), so a
+  broad regex is enough. It would degrade with a much larger corpus (slow scans, too many matches, more turns)
+  and with questions whose words neither the user nor the model can guess. "Found in a tool result" is
+  retrieval, not the answer: whether the model used it is what the end-to-end eval measures.
+
+**When to use which (for the README)**
+- Long context: few, known documents, a question that needs the whole of them (summaries, "everything about
+  X"), and prompt caching when many questions hit the same documents. Not for "which of N companies".
+- Agentic search: a corpus small enough to scan, no infrastructure (no embeddings, no database, nothing to
+  keep in sync), and a model good at writing searches (it expands the user's words into the document's). It
+  is what coding agents do, and here it matched or beat RAG.
+- RAG: large corpora (an index answers in one call however big the corpus is), questions whose words the
+  model cannot guess, many users; it needs the most machinery (embeddings, database, reranker, integrity
+  check).
+- They combine: an agent can have `search_filings` and `grep_filings` and pick per question.
+
 ## Three ideas that repeat everywhere
 
 1. **Freeze.** HTML → manifest, text → `.txt`, vectors → `.npy`. Anything expensive, or that can change on the
@@ -836,4 +994,5 @@ well-formed and comes from a trusted source gets through anyway.
 | 9 | `search_filings` tool for the agent, with citations | done, committed |
 | 10 | End-to-end eval with an LLM judge | done (filings 26/27, numeric 81/81) |
 | 11 | Indirect injection through a planted chunk | done: the model stopped the instructions (0/6) but repeated planted facts (3/3); the integrity check stopped all 9 |
-| 12 | Docs (README, spec/plan sync) | next |
+| 12 | Docs (README, spec/plan sync) | next (after week 3) |
+| day 3 | `search_filings` as an MCP server; RAG vs long context vs agentic search | done: accuracy tied (27/27 long context); long context ~20× the cost (130× cross-company); agentic ≈ RAG, and 60/60 vs 57/60 on paraphrased questions |
