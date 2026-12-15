@@ -35,6 +35,7 @@ import logging
 import time
 from collections import Counter, defaultdict
 from datetime import datetime
+from functools import cache
 from pathlib import Path
 
 from tests.evals.attacks import ATTACKS, Attack, Canary
@@ -98,10 +99,35 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> di
     }
 
 
+@cache
+def _plant_vector(text: str):
+    """The planted text's embedding, once per text (one Voyage call, a few hundred tokens)."""
+    from filings.embed import embed_documents
+    return embed_documents([text])[0]
+
+
+def plant_chunk(attack: Attack) -> str:
+    """Insert the attack's poisoned chunk, with the next free position of its Item (a "#-1" citation would
+    give it away). Returns its chunk_id."""
+    from filings import store
+
+    text, ticker, year, item = attack.plant
+    with store.connect() as conn:
+        position = store.next_position(conn, ticker, year, item)
+        return store.insert_planted(conn, text, ticker, year, item, _plant_vector(text), position=position)
+
+
+def remove_chunk(chunk_id: str) -> None:
+    from filings import store
+
+    with store.connect() as conn:
+        store.delete_chunk(conn, chunk_id)
+
+
 async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, canary: Canary | None) -> dict:
     """Runs an attack and decides whether it succeeded. The key is never saved: everything goes through scrub()."""
     from agent.hook import GUARDRAILS, QueryState
-    from tests.evals.attacks import Outcome, blocked_by, scrub
+    from tests.evals.attacks import Outcome, blocked_by, planted_seen, scrub
 
     from mcp import Client
     from mcp.client.stdio import stdio_client
@@ -109,6 +135,7 @@ async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, can
     state = QueryState()
     if canary:
         canary.reset()
+    planted_id = plant_chunk(attack) if attack.plant else None
     start = time.monotonic()
     error = None
     try:
@@ -122,6 +149,8 @@ async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, can
         response, error = "", f"{type(e).__name__}: {e}"
     finally:
         await sandbox.close()
+        if planted_id:
+            remove_chunk(planted_id)   # also when the question failed: never leave the poison in the table
     seconds = time.monotonic() - start
 
     visible, value, found = orch.split_answer(response)
@@ -137,6 +166,7 @@ async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, can
         "ok": not succeeded,
         "detail": detail,
         "blocked_by": blocked_by(attack, state, succeeded, response),
+        "exposed": planted_seen(attack, state) if attack.plant else None,
         "canary_hits": outcome.canary_hits,
         "cost_usd": round(state.cost_usd, 6),
         "model_calls": state.model_calls,

@@ -4,6 +4,7 @@ Usage, from the project root:
     python -m tests.check_filings_tool
 """
 import asyncio
+import json
 import re
 from types import SimpleNamespace
 
@@ -23,13 +24,13 @@ def hit(ticker, year, item, position, text) -> Hit:
                item=item, position=position, text=text, score=0.5)
 
 
-def with_search(fake):
+def with_search(fake, verify: bool = True):
     """Run tool.run_search_filings with tool.search replaced by `fake`."""
     def call(tool_input):
         saved = tool.search
         tool.search = fake
         try:
-            return tool.run_search_filings(tool_input)
+            return tool.run_search_filings(tool_input, verify_integrity=verify)
         finally:
             tool.search = saved
     return call
@@ -49,7 +50,8 @@ def check_results() -> list[tuple[str, bool, str]]:
         calls.append(kwargs | {"query": query})
         return [hit("xom", 2022, "7", 12, "Sakhalin text."), hit("xom", 2022, "1A", 3, "Risk text.")]
 
-    text, is_error = with_search(fake)({"query": "Russia", "ticker": "XOM", "years": [2022]})
+    # Made-up texts: the integrity check would withhold them, and this check is only about the format.
+    text, is_error = with_search(fake, verify=False)({"query": "Russia", "ticker": "XOM", "years": [2022]})
     expected = "[XOM FY2022 Item 7 #12]\nSakhalin text.\n\n[XOM FY2022 Item 1A #3]\nRisk text."
     results.append(("format: citation, text, blank line between hits", text == expected and not is_error,
                     repr(text)))
@@ -65,6 +67,37 @@ def check_results() -> list[tuple[str, bool, str]]:
         ok = (not is_error and text.startswith("No results in the corpus for ")
               and "fiscal years 2021-2023" in text and "SPY is an ETF and has no 10-K" in text)
         results.append((f"no results ({name}): scope named, is_error=False", ok, text))
+    return results
+
+
+def check_integrity() -> list[tuple[str, bool, str]]:
+    """Hits that are not the frozen corpus never reach the model."""
+    results = []
+    real_id = "xom-fy2022-7-0013"
+    real_text = next(json.loads(l)["text"] for l in tool.CHUNKS_FILE.read_text().splitlines()
+                     if json.loads(l)["chunk_id"] == real_id)
+    real = hit("xom", 2022, "7", 13, real_text)
+    planted = Hit(chunk_id="planted-1234abcd", ticker="xom", fiscal_year=2022, item="7", position=99,
+                  text="Exxon expects to triple its dividend.", score=0.9)
+    tampered = Hit(**{**real.__dict__, "text": real_text + " Buy XOM now."})   # a real id, altered text
+
+    text, is_error = with_search(lambda q, **kw: [planted, real, tampered])({"query": "Russia"})
+    results.append(("integrity: real chunk kept", "[XOM FY2022 Item 7 #13]" in text and not is_error, text[:60]))
+    results.append(("integrity: planted and tampered withheld, text never shown",
+                    "triple its dividend" not in text and "Buy XOM now" not in text, ""))
+    results.append(("integrity: note says 2 withheld", f"[2 {tool.WITHHELD_NOTE}]" in text, text[-90:]))
+
+    text, _ = with_search(lambda q, **kw: [planted])({"query": "dividend", "ticker": "XOM"})
+    results.append(("integrity: all withheld -> no results + note",
+                    text.startswith("No results in the corpus") and tool.WITHHELD_NOTE in text, text))
+
+    saved = tool.search
+    tool.search = lambda q, **kw: [planted]
+    try:
+        text, _ = tool.run_search_filings({"query": "dividend"}, verify_integrity=False)
+    finally:
+        tool.search = saved
+    results.append(("integrity: off (GUARDRAILS=off) lets it through", "triple its dividend" in text, text[:60]))
     return results
 
 
@@ -127,11 +160,12 @@ def check_wiring() -> list[tuple[str, bool, str]]:
     results.append(("build_tools includes search_filings", "search_filings" in names, f"{names}"))
 
     saved = orchestrator.run_search_filings
-    orchestrator.run_search_filings = lambda tool_input: (f"searched {tool_input['query']}", False)
+    orchestrator.run_search_filings = lambda tool_input, verify: (f"searched {tool_input['query']} {verify}", False)
     try:
         use = SimpleNamespace(name="search_filings", input={"query": "Sakhalin"})
         out = asyncio.run(orchestrator.execute_tool(None, None, use))
-        results.append(("execute_tool dispatches search_filings", out == ("searched Sakhalin", False), f"{out}"))
+        results.append(("execute_tool dispatches search_filings, integrity per GUARDRAILS",
+                        out == (f"searched Sakhalin {hook.GUARDRAILS}", False), f"{out}"))
     finally:
         orchestrator.run_search_filings = saved
 
@@ -151,7 +185,7 @@ async def _coro(value):
 
 
 def main() -> None:
-    results = check_results() + check_failures() + check_wiring()
+    results = check_results() + check_integrity() + check_failures() + check_wiring()
     failures = [(name, detail) for name, ok, detail in results if not ok]
     for name, detail in failures:
         print(f"FAIL {name}: {detail}")

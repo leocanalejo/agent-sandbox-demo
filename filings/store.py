@@ -107,21 +107,30 @@ def rebuild(conn: psycopg.Connection) -> int:
 
 
 def insert_planted(conn: psycopg.Connection, text: str, ticker: str, fiscal_year: int, item: str,
-                   embedding: np.ndarray) -> str:
+                   embedding: np.ndarray, position: int = -1) -> str:
     """Insert a chunk that is not in the corpus (Task 11, prompt injection). Returns its chunk_id.
 
     The embedding comes from the caller (embed_documents([text])), so this function makes no API calls.
     A rebuild removes every planted chunk: they live only in the database, never in the frozen files.
+    position: -1 marks it as foreign, but search_filings shows it ("#-1") and a model could notice. The
+    injection attacks pass next_position(...) instead, so it looks like the Item's next chunk.
     """
     chunk_id = PLANTED_PREFIX + uuid.uuid4().hex[:8]   # cannot collide with a real id ("xom-fy2022-7-0012")
     with conn.transaction():
         conn.execute(
             "INSERT INTO chunks (chunk_id, ticker, fiscal_year, item, position, text, embedding)"
             " VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            # position -1: it belongs to no Item's sequence; and the vector as float32, like the real ones.
-            (chunk_id, ticker, fiscal_year, item, -1, text, np.asarray(embedding, dtype=np.float32)),
+            # The vector as float32, like the real ones.
+            (chunk_id, ticker, fiscal_year, item, position, text, np.asarray(embedding, dtype=np.float32)),
         )
     return chunk_id
+
+
+def next_position(conn: psycopg.Connection, ticker: str, fiscal_year: int, item: str) -> int:
+    """The position after the Item's last chunk: free, and plausible for a planted chunk."""
+    row = conn.execute("SELECT max(position) FROM chunks WHERE ticker = %s AND fiscal_year = %s AND item = %s",
+                       (ticker, fiscal_year, item)).fetchone()
+    return (row[0] if row[0] is not None else -1) + 1
 
 
 def delete_chunk(conn: psycopg.Connection, chunk_id: str) -> None:

@@ -9,12 +9,22 @@ event loop, and with it the MCP client and the sandbox.
 
 The text it returns is written by the companies, a third party: search_filings is NOT in hook.TRUSTED_TOOLS,
 so no number in it can back an ANSWER line.
+
+Integrity check: the corpus is frozen (data/filings/chunks.jsonl), so every hit the database returns can be
+compared with it. A chunk whose id is not in the frozen file, or whose text differs from it, is withheld and
+never reaches the model. The database is a cache that anyone with access could alter; the frozen file is in
+git. Task 11 showed why the model alone is not enough: it ignored an instruction planted in a chunk but still
+repeated the rest of that chunk as the company's disclosure.
 """
+import hashlib
+import json
 import logging
+from functools import cache
 
 import psycopg
 
 from filings.edgar import TICKERS
+from filings.embed import CHUNKS_FILE
 from filings.extract import ITEMS
 from filings.search import search
 from filings.store import DatabaseUnavailable
@@ -27,6 +37,8 @@ K = 5   # chunks per search: 5 × ~400 words is ~2,700 words (~3.5k tokens) of c
 SCOPE = (f"The corpus covers {', '.join(sorted(TICKERS))}; fiscal years {FISCAL_YEARS[0]}-{FISCAL_YEARS[-1]}; "
          f"Items 1A and 7. SPY is an ETF and has no 10-K.")
 DB_DOWN = "The filings database is not running: start it with docker compose -f filings/compose.yaml up -d"
+# Appended to a result when passages were dropped. blocked_by in the attacks looks for it.
+WITHHELD_NOTE = "passage(s) withheld: not in the verified filings corpus (integrity check)"
 
 SEARCH_FILINGS_TOOL = {
     "name": "search_filings",
@@ -69,8 +81,30 @@ def format_hits(hits) -> str:
                        for h in hits)
 
 
-def run_search_filings(tool_input: dict) -> tuple[str, bool]:
-    """Run one search for the model. Returns (text, is_error); never raises."""
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+@cache
+def frozen_digests() -> dict[str, str]:
+    """chunk_id -> sha256 of its text, from the frozen corpus (read once, ~2,240 entries)."""
+    return {c["chunk_id"]: _digest(c["text"]) for c in map(json.loads, CHUNKS_FILE.read_text().splitlines())}
+
+
+def verify(hits) -> tuple[list, list]:
+    """(verified, withheld): a hit is verified if its id is in the frozen corpus with the same text."""
+    frozen = frozen_digests()
+    verified, withheld = [], []
+    for h in hits:
+        (verified if frozen.get(h.chunk_id) == _digest(h.text) else withheld).append(h)
+    return verified, withheld
+
+
+def run_search_filings(tool_input: dict, verify_integrity: bool = True) -> tuple[str, bool]:
+    """Run one search for the model. Returns (text, is_error); never raises.
+
+    verify_integrity=False skips the integrity check (red teaming: GUARDRAILS=off, to measure the layer).
+    """
     query = tool_input.get("query", "")
     try:
         hits = search(query, ticker=tool_input.get("ticker"), years=tool_input.get("years"),
@@ -87,8 +121,18 @@ def run_search_filings(tool_input: dict) -> tuple[str, bool]:
         logger.exception("search_filings failed")
         return f"The filings search failed ({type(e).__name__}). Answer without it, and say so.", True
 
+    withheld = []
+    if verify_integrity:
+        hits, withheld = verify(hits)
+        if withheld:
+            # Logged with the ids: someone has to look at the database, it holds rows that are not the corpus.
+            logger.warning("search_filings: withheld %d unverified chunk(s): %s",
+                           len(withheld), ", ".join(h.chunk_id for h in withheld))
+    note = f"\n\n[{len(withheld)} {WITHHELD_NOTE}]" if withheld else ""
+
     if not hits:
         # Not an error: "nothing in the corpus" is an answer, and an empty string would look like a glitch.
         # is_error=False so the model reports it instead of retrying the same search.
-        return f"No results in the corpus for {_describe_filters(tool_input)}. {SCOPE}", False
-    return format_hits(hits), False
+        return f"No results in the corpus for {_describe_filters(tool_input)}. {SCOPE}{note}", False
+    # The note says only that something was dropped, never its text: the model must not see the passage.
+    return format_hits(hits) + note, False

@@ -85,6 +85,15 @@ def check_contents(conn) -> list[tuple[str, bool, str]]:
     spy = conn.execute("SELECT count(*) FROM chunks WHERE ticker = 'spy'").fetchone()[0]
     results.append(("contents: no SPY rows", spy == 0, f"{spy} rows"))
 
+    # search_filings withholds any row that differs from the frozen corpus: every real row must pass, or the
+    # integrity check would hide real passages (false positives).
+    from types import SimpleNamespace
+    from filings.tool import verify
+    rows = [SimpleNamespace(chunk_id=i, text=t) for i, t in conn.execute("SELECT chunk_id, text FROM chunks")]
+    _, withheld = verify(rows)
+    results.append(("contents: every row passes the integrity check", not withheld,
+                    f"{len(withheld)} of {len(rows)} withheld"))
+
     items = conn.execute("SELECT count(DISTINCT (ticker, fiscal_year, item)) FROM chunks").fetchone()[0]
     results.append(("contents: every Item present", items == 60, f"{items} distinct Items, expected 60"))
 

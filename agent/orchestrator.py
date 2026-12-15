@@ -179,7 +179,8 @@ async def execute_tool(client: Client, sandbox: Sandbox, tool_use: ToolUseBlock)
     if tool_use.name == "search_filings":
         # search() is synchronous (psycopg, Voyage): in a thread, so its ~0.7 s (or 5 s waiting for a
         # database that is down) does not freeze the event loop and with it the MCP client and the sandbox.
-        return await asyncio.to_thread(run_search_filings, tool_use.input)
+        # verify_integrity follows GUARDRAILS (read on every call, like the hooks) so red teaming can measure it.
+        return await asyncio.to_thread(run_search_filings, tool_use.input, hook.GUARDRAILS)
     else:
         result = await client.call_tool(tool_use.name, tool_use.input)
         return "\n".join(
