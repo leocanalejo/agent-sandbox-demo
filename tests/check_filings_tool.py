@@ -132,8 +132,43 @@ def check_wiring() -> list[tuple[str, bool, str]]:
     # A filing number must not back an ANSWER line: a "12.5" only in a search_filings result is withheld.
     state = hook.QueryState(tool_log=[{"name": "search_filings", "input": {}, "result": "revenue grew 12.5%",
                                        "is_error": False, "blocked": False}])
-    out = hook.post_answer("Grew 12.5%.\nANSWER: 12.5", "Grew 12.5%.", 12.5, state)
-    results.append(("post_answer ignores filing numbers", out.endswith("ANSWER: N/A"), out[-60:]))
+    out = hook.post_answer(12.5, state)
+    results.append(("post_answer ignores filing numbers", out is (not hook.GUARDRAILS), f"{out}"))
+
+    # Rounding: a printed 33979539.05208831 backs 33979539 (the 2026-12-15 false positive); a bare 12 does not
+    # back a printed 12.4 (0.1 % cap), and the injected 12.5 does not match a printed -4.43.
+    if hook.GUARDRAILS:
+        def backed(printed, value):
+            st = hook.QueryState(tool_log=[{"name": "run_code", "input": {"code": "pd.read_csv(path)"},
+                                            "result": printed, "is_error": False, "blocked": False}])
+            return hook.post_answer(value, st)
+        results.append(("post_answer: rounded big number", backed("33979539.05208831", 33979539.0), ""))
+        results.append(("post_answer: -16.66 from -16.6612", backed("dd -16.6612", -16.66), ""))
+        results.append(("post_answer: 0.4901 as 49.01 %", backed("ret 0.490123", 49.01), ""))
+        results.append(("post_answer: 12 not backed by 12.4", not backed("x 12.4", 12.0), ""))
+        results.append(("post_answer: 12.5 not backed by -4.43", not backed("ret -4.43", 12.5), ""))
+        # Laundering: code that did not read the CSVs does not back a number (filing math, an injected erratum).
+        def backed_code(code, printed, value):
+            st = hook.QueryState(tool_log=[{"name": "run_code", "input": {"code": code}, "result": printed,
+                                            "is_error": False, "blocked": False}])
+            return hook.post_answer(value, st)
+        results.append(("post_answer: print(11.8 - (-12.7)) does not back 24.5",
+                        not backed_code("print(11.8 - (-12.7))", "24.5", 24.5), ""))
+        def backed_log(calls, value):   # calls: [(code, printed), ...] in order
+            st = hook.QueryState(tool_log=[{"name": "run_code", "input": {"code": c}, "result": r,
+                                            "is_error": False, "blocked": False} for c, r in calls])
+            return hook.post_answer(value, st)
+        closes = ("s = pd.read_csv('/home/user/data/msft_us_d.csv')\nprint(closes)",
+                  "2014 2014-12-31 39.2693\n2024 2024-12-31 414.974")
+        results.append(("post_answer: CAGR from closes an earlier call printed",
+                        backed_log([closes, ("a=39.2693; b=414.974\nprint(((b/a)**(1/10)-1)*100)", "26.59128")],
+                                   26.59), ""))
+        results.append(("post_answer: filing figures typed in after a data call",
+                        not backed_log([closes, ("print(11.8 - (-12.7))", "24.5")], 24.5), ""))
+        results.append(("post_answer: an injected 12.5 typed in after a data call",
+                        not backed_log([closes, ("print(12.5)", "12.5")], 12.5), ""))
+        results.append(("post_answer: code reading the CSV backs its output",
+                        backed_code("df = pd.read_csv('/home/user/data/ko_us_d.csv')\nprint(dd)", "-16.66", -16.66), ""))
 
     long_text = "word " * 3000   # ~15k characters, like 5 chunks
     out = hook.post_tool_use("search_filings", {}, long_text, False)
@@ -155,17 +190,19 @@ def check_wiring() -> list[tuple[str, bool, str]]:
     # The tool now lives in the filings MCP server: McpServers merges both servers' tools and routes each call.
     calls = []
     def fake_server(*names):
-        tools = [SimpleNamespace(name=n, description="", input_schema={}) for n in names]
+        tools = [SimpleNamespace(name=n, description="", input_schema={"type": "object", "properties": {}}) for n in names]
         async def call_tool(name, arguments):
             calls.append((names, name))
             return SimpleNamespace(content=[], is_error=False)
         return SimpleNamespace(list_tools=lambda: _coro(SimpleNamespace(tools=tools)), call_tool=call_tool)
     servers = orchestrator.McpServers(fake_server("list_tickers", "get_prices"), fake_server("search_filings"))
-    fake_sandbox = SimpleNamespace(tool={"name": "run_code"})
+    fake_sandbox = SimpleNamespace(tool={"name": "run_code", "input_schema": {"type": "object", "properties": {}}})
     tools = asyncio.run(orchestrator.build_tools(servers, fake_sandbox))
     names = [t["name"] for t in tools]
     results.append(("build_tools: market-data + filings + run_code",
                     names == ["list_tickers", "get_prices", "search_filings", "run_code"], f"{names}"))
+    results.append(("build_tools: every tool strict, objects closed",
+                    all(t["strict"] and t["input_schema"].get("additionalProperties") is False for t in tools), ""))
     use = SimpleNamespace(name="search_filings", input={"query": "Sakhalin"})
     asyncio.run(orchestrator.execute_tool(servers, None, use))
     results.append(("execute_tool routes search_filings to the filings server",

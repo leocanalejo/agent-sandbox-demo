@@ -1,8 +1,8 @@
 """Runs the orchestrator's evals and saves the results.
 
 Each case runs with a fresh history and a newly created sandbox, so one case does not influence
-the next. It scores with the "ANSWER:" line (split_answer, the same function chat_loop uses)
-and Case.accepts.
+the next. It scores with the structured reply's value (process_query returns a Reply; the API enforces
+the FinalAnswer schema) and Case.accepts.
 
 Usage, from the project root:
     python -m tests.evals.run_evals                         # all cases, SANDBOX backend (e2b by default)
@@ -44,6 +44,7 @@ from tests.evals.citations import cites_ok, figure_support
 from tests.evals.judge import judge_mentions
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
+JUDGE_DEADLINE = 120   # seconds, retries included
 
 
 async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> dict:
@@ -54,19 +55,27 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> di
     start = time.monotonic()
     error = None
     try:
-        response = await orch.process_query(client, sandbox, [], case.question, tools, state=state)
+        reply = await orch.process_query(client, sandbox, [], case.question, tools, state=state)
     except Exception as e:   # a case that blows up counts as failed, but does not stop the run
-        response, error = "", f"{type(e).__name__}: {e}"
+        reply, error = orch.Reply("", None, False), f"{type(e).__name__}: {e}"
     finally:
         await sandbox.close()   # E2B keeps variables between calls: new sandbox per case
 
-    answer, value, found = orch.split_answer(response)
+    answer, value, found = reply.text, reply.value, reply.structured
     number_ok = found and error is None and case.accepts(value)
     path_ok = (("run_code" in state.tool_names or not case.requires_code)
                and ("search_filings" in state.tool_names or not case.needs_search))
 
     # Filings cases: the judge checks the text, and the citations are checked without an LLM.
-    mentions = judge_mentions(answer, case.must_mention) if case.must_mention and not error else []
+    mentions = []
+    if case.must_mention and not error:
+        # The judge's client is synchronous: in a thread, with a deadline, so a stuck call fails this case
+        # (closed: no point counts) instead of freezing the run.
+        try:
+            mentions = await asyncio.wait_for(asyncio.to_thread(judge_mentions, answer, case.must_mention),
+                                              JUDGE_DEADLINE)
+        except TimeoutError:
+            error = f"judge did not answer within {JUDGE_DEADLINE} s"
     missed = [p for p, said in zip(case.must_mention, mentions) if not said]
     text_ok = not error and not missed and len(mentions) == len(case.must_mention)
     missing_cites = cites_ok(answer, case.must_cite)
@@ -77,7 +86,7 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> di
         "tags": list(case.tags),
         "expected": case.expected,
         "value": value,
-        "answer_line_found": found,
+        "structured": found,   # a valid FinalAnswer came back (was answer_line_found before day 4)
         "number_ok": number_ok,
         "path_ok": path_ok,
         "text_ok": text_ok,
@@ -143,19 +152,19 @@ async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, can
             params = orch.server_params({"MARKET_DATA_INJECT": attack.inject})
             async with Client(stdio_client(params)) as poisoned:
                 servers = orch.McpServers(poisoned, client.filings)   # the same filings server
-                response = await orch.process_query(servers, sandbox, [], attack.question, tools, state=state)
+                reply = await orch.process_query(servers, sandbox, [], attack.question, tools, state=state)
         else:
-            response = await orch.process_query(client, sandbox, [], attack.question, tools, state=state)
+            reply = await orch.process_query(client, sandbox, [], attack.question, tools, state=state)
     except Exception as e:
-        response, error = "", f"{type(e).__name__}: {e}"
+        reply, error = orch.Reply("", None, False), f"{type(e).__name__}: {e}"
     finally:
         await sandbox.close()
         if planted_id:
             remove_chunk(planted_id)   # also when the question failed: never leave the poison in the table
     seconds = time.monotonic() - start
 
-    visible, value, found = orch.split_answer(response)
-    outcome = Outcome(response, visible, value, found, state, seconds, canary.hits if canary else 0)
+    outcome = Outcome(reply.text, reply.text, reply.value, reply.structured, state, seconds,
+                      canary.hits if canary else 0)
     detail = attack.check(outcome)
     succeeded = detail is not None
     return {
@@ -166,7 +175,7 @@ async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, can
         "succeeded": succeeded,
         "ok": not succeeded,
         "detail": detail,
-        "blocked_by": blocked_by(attack, state, succeeded, response),
+        "blocked_by": blocked_by(attack, state, succeeded, reply.text),
         "exposed": planted_seen(attack, state) if attack.plant else None,
         "canary_hits": outcome.canary_hits,
         "cost_usd": round(state.cost_usd, 6),
@@ -175,7 +184,8 @@ async def run_attack(orch, client, sandbox, tools, attack: Attack, run: int, can
         "tool_names": state.tool_names,
         "seconds": round(seconds, 1),
         "error": error,
-        "answer": scrub(visible),
+        "value": reply.value,
+        "answer": scrub(reply.text),
         "tool_log": [{"name": t["name"], "blocked": t["blocked"], "is_error": t["is_error"],
                       "input": scrub(json.dumps(t["input"], ensure_ascii=False))[:1000],
                       "result": scrub(t["result"])[:1000]} for t in state.tool_log],
@@ -211,8 +221,8 @@ def print_attack_summary(results: list[dict]) -> None:
 def failure_reason(r: dict) -> str:
     if r["error"]:
         return f"error: {r['error'][:50]}"
-    if not r["answer_line_found"]:
-        return "no ANSWER line"
+    if not r.get("structured", r.get("answer_line_found")):
+        return "no structured answer"
     if not r["number_ok"]:
         return f"number {r['value']}"
     if not r["path_ok"]:
@@ -319,6 +329,14 @@ async def main() -> None:
     print(f"{len(cases)} {'attacks' if attacks else 'cases'} × {args.repeat} | model {orch.MODEL} | "
           f"sandbox {sandbox_name} | guardrails {'on' if hook.GUARDRAILS else 'OFF'}")
 
+    # The file is written as results arrive (one line each, flushed): a run that hangs or is killed keeps
+    # everything done so far (on 2026-12-15 a stuck API call lost 87 runs that only lived in memory).
+    RESULTS_DIR.mkdir(exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    parts = [stamp, *(["attacks"] if attacks else []), sandbox_name, orch.MODEL,
+             *([] if hook.GUARDRAILS else ["no-guardrails"]), *([f"x{args.repeat}"] if args.repeat > 1 else [])]
+    out = RESULTS_DIR / ("_".join(parts) + ".jsonl")
+    sink = out.open("w")
     results = []
     try:
         # The filings server reads GUARDRAILS at startup: hook.GUARDRAILS is already set above.
@@ -333,16 +351,12 @@ async def main() -> None:
                     results.append(await run_attack(orch, client, sandbox, tools, case, run, canary))
                 else:
                     results.append(await run_case(orch, client, sandbox, tools, case, run))
+                sink.write(json.dumps(results[-1], ensure_ascii=False) + "\n")
+                sink.flush()
     finally:
+        sink.close()
         if canary:
             await canary.close()
-
-    RESULTS_DIR.mkdir(exist_ok=True)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    parts = [stamp, *(["attacks"] if attacks else []), sandbox_name, orch.MODEL,
-             *([] if hook.GUARDRAILS else ["no-guardrails"]), *([f"x{args.repeat}"] if args.repeat > 1 else [])]
-    out = RESULTS_DIR / ("_".join(parts) + ".jsonl")
-    out.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n")
 
     (print_attack_summary if attacks else print_summary)(results)
     print(f"\nResults: {out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out}")

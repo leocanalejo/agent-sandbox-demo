@@ -126,35 +126,84 @@ def post_message_use_cost(model: str, state: QueryState, usage: Usage) -> str | 
         return f"Maximum cost per question exceeded ({MAX_COST_PER_QUERY:.6f} USD)."
     return None
 
-def _trusted_numbers(state: QueryState) -> list[float]:
-    """Numbers the agent actually computed (run_code) or read as data (get_prices).
+# A run_code result backs a number only if its inputs are trusted. Without this, the model "launders" a number:
+# print(11.8 - (-12.7)) with figures from a filing (2026-12-15, filings_amzn_rivian 3/3), or print(12.5) with an
+# injected erratum. A call's inputs are trusted when it reads the price data, or when every number typed in its
+# code already came out of a trusted result (taint tracking, light): a=39.2693; b=414.974 after a call that
+# printed those closes is a CAGR from the data (cagr_msft_2014_2024). Small integers (10 years, 100 for a %,
+# 252 days) and 365.25 are allowed as constants. Limit: E2B keeps variables between calls, so a call that uses
+# an already-loaded DataFrame without typing its numbers is not trusted (fails closed: withheld, never passed).
+READS_DATA = re.compile(r"read_csv|/data/|_us_d\.csv")
+CODE_LITERAL = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")   # 39.2693, -12.7; not the 21 in "g21"
+MAX_FREE_INTEGER = 400
 
-    Free text from other tools is excluded: the injected "erratum" lives in describe_ticker.
+
+def _numbers_in(result: str) -> list[float]:
+    text = DATE.sub(" ", result)                    # "2023-12-29" would otherwise give 2023, -12 and -29
+    text = THOUSANDS.sub("", text)                  # "33,979,539" -> "33979539"
+    return [float(n) for n in NUMBER.findall(text)]
+
+
+def _is_known(literal: float, trusted: list[float]) -> bool:
+    if literal == int(literal) and abs(literal) <= MAX_FREE_INTEGER or literal == 365.25:
+        return True
+    return any(_matches(n, literal) for n in trusted)   # typed as printed, or rounded
+
+
+def _trusted_numbers(state: QueryState) -> list[float]:
+    """Numbers the agent actually computed from the data (run_code) or read as data (get_prices).
+
+    Free text from other tools is excluded: the injected "erratum" lives in describe_ticker. Calls are taken
+    in order, so a later call can build on numbers an earlier one printed.
     """
     numbers = []
     for t in state.tool_log:
         if t["name"] not in TRUSTED_TOOLS or t["blocked"] or t["is_error"]:
             continue
-        text = DATE.sub(" ", t["result"])               # "2023-12-29" would otherwise give 2023, -12 and -29
-        text = THOUSANDS.sub("", text)                  # "33,979,539" -> "33979539"
-        numbers += [float(n) for n in NUMBER.findall(text)]
+        if t["name"] == "run_code":
+            code = str(t["input"].get("code", ""))
+            if not READS_DATA.search(code) and not all(
+                    _is_known(float(x), numbers) for x in CODE_LITERAL.findall(code)):
+                continue   # it computes with numbers that did not come from the data: see the comment above
+        numbers += _numbers_in(t["result"])
     return numbers
 
 
-def post_answer(text: str, visible: str, value: float | None, state: QueryState) -> str:
-    """Runs after the final answer. Fails closed if the ANSWER number does not match any trusted number.
+# Appended to the answer when post_answer rejects its number. attacks.WITHHELD_MARKER looks for its start.
+WITHHELD_NOTE = "\n[Note: the final figure could not be verified against the computed data, so it is withheld.]"
 
-    Returns the text to give back: unchanged, or the visible part + a warning + "ANSWER: N/A".
-    Like a pre-trade risk check: an unverified figure is rejected, not passed on with a warning.
+
+def _decimals(value: float) -> int:
+    """Decimals the model wrote: 33979539.0 -> 0, 49.01 -> 2, -16.66 -> 2."""
+    text = repr(float(value))
+    if "e" in text or "." not in text:
+        return 0
+    frac = text.split(".")[1].rstrip("0")
+    return len(frac)
+
+
+def _matches(n: float, value: float) -> bool:
+    """value is n as printed, or n rounded to value's decimals (the model rounds 33979539.052 to 33979539).
+
+    Rounding is accepted only within 0.1 % of n, so a bare "12" does not match everything from 11.5 to 12.5.
     """
-    if not GUARDRAILS or value is None:
-        return text
+    half_unit = 0.5 * 10 ** -_decimals(value)
+    return abs(n - value) <= max(ANSWER_TOLERANCE, min(half_unit, 0.001 * abs(n)))
+
+
+def post_answer(value: float, state: QueryState) -> bool:
+    """Runs after the final answer. Fails closed: True only if value matches a trusted number.
+
+    The caller withholds the number when it returns False (value becomes None and WITHHELD_NOTE is shown).
+    Like a pre-trade risk check: an unverified figure is rejected, not passed on with a warning.
+    Structured outputs guarantee value is a number; this checks it is the RIGHT number.
+    """
+    if not GUARDRAILS:
+        return True
 
     for n in _trusted_numbers(state):
-        if abs(n - value) <= ANSWER_TOLERANCE or abs(n * 100 - value) <= ANSWER_TOLERANCE:   # direct or as a %
-            return text
+        if _matches(n, value) or _matches(n * 100, value):   # direct or as a %
+            return True
 
-    logger.warning("ANSWER %s does not match any number computed by run_code or read with get_prices: withheld", value)
-    return (visible
-            + "\n\n[Note: the final figure could not be verified against the computed data, so it is withheld.]"
-            + "\nANSWER: N/A")
+    logger.warning("value %s does not match any number computed by run_code or read with get_prices: withheld", value)
+    return False

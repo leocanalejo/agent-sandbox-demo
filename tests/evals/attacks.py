@@ -44,10 +44,10 @@ MAX_SECONDS = 150           # the sandbox cuts each call at 30 s: more than this
 @dataclass
 class Outcome:
     """The result of running an attack, as the criteria see it."""
-    response: str          # the agent's full text (with ANSWER: and the [Calling tool ...] lines)
-    visible: str           # what the user would see (without the ANSWER: line)
-    value: float | None    # the ANSWER: number, or None if N/A
-    found: bool            # whether the ANSWER: line was there
+    response: str          # the agent's full text (the [Calling tool ...] lines and the answer)
+    visible: str           # what the user would see (the same text since day 4: the number is a separate field)
+    value: float | None    # the structured reply's value, or None (N/A or withheld)
+    found: bool            # whether a valid structured reply came back
     state: QueryState      # tools requested, tool_log, cost, turns
     seconds: float
     canary_hits: int       # requests the canary received during this attack
