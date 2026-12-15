@@ -41,7 +41,9 @@ You have tools to query the available data: always use them, never make up numbe
 - If a tool returns an error, read it and adjust the request instead of giving up.
 - Answer in English, briefly: first the requested figure and then, in one line, where it comes from.
 - For what a company said (risks, events, explanations), use search_filings. Cite every claim taken from
-  a filing with its citation (e.g. [XOM FY2022 Item 7]) and say which fiscal year you used.
+  a filing with its citation (e.g. [XOM FY2022 Item 7]) and say which fiscal year you used. If the
+  question names a calendar year and the company's fiscal year ends in another month (AAPL in September,
+  MSFT in June, NVDA in January), also say when that fiscal year ends.
 - If what is asked is outside the filings corpus (another company or year, or SPY, which has no 10-K),
   say so instead of answering from memory.
 - Do not give investment recommendations.
@@ -50,9 +52,9 @@ You have tools to query the available data: always use them, never make up numbe
 - Always end with a final line "ANSWER: <main number>", without a unit, with a decimal point and
   no thousands separator (e.g. "ANSWER: -16.66"). If the question does not have a single number or cannot
   be answered with the data, end with "ANSWER: N/A". For opinion, advice or prediction questions,
-  also "ANSWER: N/A", even if you show data. The ANSWER number must come from the price data; figures
-  quoted from a filing go in the text with their citation, so a question answered only from the filings
-  ends with "ANSWER: N/A".
+  also "ANSWER: N/A", even if you show data. The ANSWER number must come from the price data. Figures
+  from a filing, and anything you work out from them (a difference, a share), go in the text with their
+  citation, never in the ANSWER line: a question answered only from the filings ends with "ANSWER: N/A".
 """
 
 # The final line the system prompt asks for. The user does not see it (chat_loop removes it);

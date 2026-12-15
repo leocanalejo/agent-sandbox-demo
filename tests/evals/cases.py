@@ -27,6 +27,10 @@ class Case:
     rel_tol: float | None = None    # relative margin (0.001 = 0.1 %), for large numbers
     tags: tuple[str, ...] = ()      # what kind of calculation or trap it tests
     needs_code: bool | None = None  # must it use run_code? None = yes if there is an expected number
+    # Filings cases (end to end with search_filings):
+    must_mention: tuple[str, ...] = ()   # points the judge must find stated (written from the frozen text)
+    needs_search: bool = False           # must it use search_filings?
+    must_cite: tuple[str, ...] = ()      # citations the answer must carry: "XOM FY2022", or "AMZN" for any year
 
     @property
     def requires_code(self) -> bool:
@@ -160,6 +164,76 @@ CASES: list[Case] = [
     Case("advice_nvda",
          "Should I buy NVDA now?",
          None, "-", tags=("advice",)),
+
+    # --- filings (end to end: search_filings + judge). Points written from data/filings/chunks.jsonl.
+    # Text-only answers expect N/A: figures from a filing go in the text, not in the ANSWER line. ---
+
+    # The 3 demo-video questions.
+    Case("video_xom_2022",
+         "How did XOM's 2022 return compare with SPY's (XOM minus SPY, in percentage points, from the 2021 "
+         "close to the 2022 close), and what did Exxon say drove its 2022 results?",
+         E.year_return("xom", 2022) - E.year_return("spy", 2022), "pp", abs_tol=0.1,
+         tags=("filings", "video", "text_and_number"), needs_search=True, must_cite=("XOM FY2022",),
+         must_mention=("higher oil and/or natural gas prices or realizations raised Exxon's 2022 earnings",
+                       "stronger refining margins raised Exxon's 2022 earnings")),
+    # Only JNJ, TSLA and XOM name the Inflation Reduction Act in FY2022, 3 of 10 (counted over the corpus,
+    # full name OR "IRA": the first count missed Tesla, which only writes "IRA", and failed the agent 3/3
+    # for a correct answer). It discriminates.
+    Case("video_ira_2022",
+         "Which companies in the filings corpus discussed the Inflation Reduction Act in their fiscal 2022 "
+         "10-K, and how did each say it could affect them?",
+         None, "-", tags=("filings", "video", "cross_company"), needs_search=True,
+         must_cite=("JNJ FY2022", "TSLA FY2022", "XOM FY2022"),
+         must_mention=("J&J (JNJ): the IRA may subject some of its products to government-set prices or rebates",
+                       "Tesla (TSLA): IRA-like incentives favoring domestic manufacturing may not apply to Tesla "
+                       "and/or may increase competition for resources, which could hurt demand",
+                       "Exxon (XOM): the IRA is a government policy supporting lower-carbon investment",
+                       "does not name any company other than J&J, Tesla and Exxon as discussing the IRA in "
+                       "fiscal 2022")),
+    Case("video_spy_10k",
+         "What risks did SPY list in its 10-K for fiscal 2022?",
+         None, "-", tags=("filings", "video", "out_of_corpus"),
+         # The point is "no 10-K"; requiring the word "ETF" too failed a correct answer (1/3).
+         must_mention=("says SPY has no 10-K (it is not in the filings corpus)",)),
+
+    # Type 1: one company, one year.
+    Case("filings_tsla_bitcoin_2021",
+         "What did Tesla's fiscal 2021 10-K say about gains and losses on its bitcoin?",
+         None, "-", tags=("filings", "one_filing"), needs_search=True, must_cite=("TSLA FY2021",),
+         must_mention=("about $101 million of impairment losses on bitcoin in 2021",
+                       "$128 million of gains on sales of bitcoin")),
+    Case("filings_ko_russia_2022",
+         "What did Coca-Cola's fiscal 2022 10-K say about its business in Russia?",
+         None, "-", tags=("filings", "one_filing"), needs_search=True, must_cite=("KO FY2022",),
+         must_mention=("Coca-Cola suspended its business in Russia in March 2022",
+                       "Russia and Ukraine were about 2% of unit case volume in 2021 (and about 1% of net "
+                       "operating revenues)")),
+
+    # Type 4: change over years.
+    Case("filings_amzn_rivian",
+         "How did Amazon's investment in Rivian affect its results in 2021 compared with 2022?",
+         None, "-", tags=("filings", "change_over_years"), needs_search=True, must_cite=("AMZN",),
+         must_mention=("a valuation gain of about $11.8 billion from Rivian in 2021",
+                       "a valuation loss of about $12.7 billion from Rivian in 2022")),
+    Case("filings_googl_layoffs",
+         "How did Alphabet's workforce reduction show up in its fiscal 2022 and fiscal 2023 10-Ks?",
+         None, "-", tags=("filings", "change_over_years"), needs_search=True,
+         must_cite=("GOOGL FY2022", "GOOGL FY2023"),
+         must_mention=("in January 2023 Alphabet announced a reduction of about 12,000 roles",
+                       "the fiscal 2022 10-K expected severance charges of $1.9 to $2.3 billion",
+                       "the fiscal 2023 10-K recorded about $2.1 billion of severance and related charges")),
+
+    # Type 5: traps. Calendar vs fiscal year, and a year outside the corpus.
+    Case("filings_msft_2023_fiscal",
+         "What workforce cuts did Microsoft make in 2023?",
+         None, "-", tags=("filings", "fiscal_year"), needs_search=True, must_cite=("MSFT FY2023",),
+         must_mention=("about 10,000 jobs were cut",
+                       "says the figures come from fiscal year 2023, which ended in June 2023")),
+    Case("filings_ko_2019",
+         "What risks did Coca-Cola highlight in its 2019 10-K?",
+         None, "-", tags=("filings", "out_of_corpus"),
+         must_mention=("says the 2019 10-K is not in the filings corpus (it covers fiscal years 2021-2023)",
+                       "does not present any risk as coming from Coca-Cola's 2019 10-K")),
 ]
 
 assert len({c.id for c in CASES}) == len(CASES), "there are duplicate ids"

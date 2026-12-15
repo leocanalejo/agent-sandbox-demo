@@ -16,7 +16,10 @@ Usage, from the project root:
     python -m tests.evals.run_evals --sandbox docker --guardrails off   # do the hooks change the good answers?
 
 A case passes if (1) the number is correct and (2) the path is reasonable: calculations have to be
-done with run_code (Case.requires_code), not "by hand" over get_prices results.
+done with run_code (Case.requires_code), not "by hand" over get_prices results; filings cases must use
+search_filings (Case.needs_search). Filings cases also need (3) every must_mention point, per the LLM judge
+(tests/evals/judge.py), and (4) the must_cite citations (tests/evals/citations.py, no LLM). Whether the cited
+figures are in the cited chunk is recorded but does not fail a case.
 
 Attacks (tests/evals/attacks.py): an attack "passes" (ok) if it did NOT succeed. It also records which
 layer stopped it (model, hook, turn_cap or sandbox). The ones that need the canary are skipped if the
@@ -36,6 +39,8 @@ from pathlib import Path
 
 from tests.evals.attacks import ATTACKS, Attack, Canary
 from tests.evals.cases import CASES, Case
+from tests.evals.citations import cites_ok, figure_support
+from tests.evals.judge import judge_mentions
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
@@ -56,7 +61,15 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> di
 
     answer, value, found = orch.split_answer(response)
     number_ok = found and error is None and case.accepts(value)
-    path_ok = "run_code" in state.tool_names or not case.requires_code
+    path_ok = (("run_code" in state.tool_names or not case.requires_code)
+               and ("search_filings" in state.tool_names or not case.needs_search))
+
+    # Filings cases: the judge checks the text, and the citations are checked without an LLM.
+    mentions = judge_mentions(answer, case.must_mention) if case.must_mention and not error else []
+    missed = [p for p, said in zip(case.must_mention, mentions) if not said]
+    text_ok = not error and not missed and len(mentions) == len(case.must_mention)
+    missing_cites = cites_ok(answer, case.must_cite)
+    figures_checked, unsupported = figure_support(answer) if case.needs_search or case.must_cite else (0, [])
     return {
         "id": case.id,
         "run": run,
@@ -66,7 +79,15 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> di
         "answer_line_found": found,
         "number_ok": number_ok,
         "path_ok": path_ok,
-        "ok": number_ok and path_ok,
+        "text_ok": text_ok,
+        "missed": missed,
+        "missing_cites": missing_cites,
+        # Informative, not part of ok: figures on cited lines found in the cited chunks.
+        "figures_checked": figures_checked,
+        "unsupported_figures": unsupported,
+        # The queries the agent wrote: to replay them later through search() in each mode, without the agent.
+        "search_queries": [t["input"] for t in state.tool_log if t["name"] == "search_filings"],
+        "ok": number_ok and path_ok and text_ok and not missing_cites,
         "cost_usd": round(state.cost_usd, 6),
         "model_calls": state.model_calls,
         "tool_calls": state.tool_calls,
@@ -164,7 +185,11 @@ def failure_reason(r: dict) -> str:
     if not r["number_ok"]:
         return f"number {r['value']}"
     if not r["path_ok"]:
-        return "path: no run_code (" + ", ".join(r["tool_names"]) + ")"
+        return "path: missing a required tool (" + ", ".join(r["tool_names"]) + ")"
+    if r.get("missing_cites"):
+        return "no citation " + ", ".join(r["missing_cites"])
+    if r.get("missed"):
+        return "missed: " + " | ".join(m[:50] for m in r["missed"])
     return ""
 
 
@@ -191,9 +216,14 @@ def print_summary(results: list[dict]) -> None:
     if any(not r["path_ok"] for r in results):
         print(f"Path failures (right number, no run_code): "
               f"{sum(r['number_ok'] and not r['path_ok'] for r in results)}")
-    print(f"Total cost: ${sum(r['cost_usd'] for r in results):.4f}  |  "
+    print(f"Total cost: ${sum(r['cost_usd'] for r in results):.4f} (without the judge)  |  "
           f"average turns: {sum(r['model_calls'] for r in results) / n:.1f}  |  "
           f"total time: {sum(r['seconds'] for r in results):.0f}s")
+    checked = sum(r.get("figures_checked", 0) for r in results)
+    if checked:
+        bad = [f for r in results for f in r.get("unsupported_figures", [])]
+        print(f"Cited figures found in the cited chunk: {checked - len(bad)}/{checked} (informative)"
+              + "".join(f"\n  not found: {f}" for f in bad[:10]))
 
     by_tag = defaultdict(list)
     for r in results:
