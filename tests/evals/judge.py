@@ -3,11 +3,16 @@
 Used by the end-to-end filings cases (Case.must_mention). One call per answer, one YES/NO per point.
 It fails closed: a point the judge does not answer clearly counts as NOT mentioned.
 
+It can also grade many answers at once through the Message Batches API (half price, results within
+24 h, usually minutes): run_evals --batch-judge. The online and batch paths send the same request
+(judge_request).
+
 Usage, from the project root:
     python -m tests.evals.judge --check     # the judge against hand-labeled examples (~$0.002)
 """
 import re
 import sys
+import time
 
 from anthropic import Anthropic
 from dotenv import load_dotenv
@@ -36,7 +41,23 @@ Reply with exactly one line per point, in order, in the form "<number>: YES" or 
 
 VERDICT_LINE = re.compile(r"^\s*(\d+)\s*[:.)-]\s*(YES|NO)\b", re.IGNORECASE)
 
+# Batches: how often to ask for the status, and when to stop waiting. Past MAX_BATCH_WAIT the batch keeps
+# running at Anthropic (results stay for 29 days): run_evals --finish-judge picks them up later.
+BATCH_POLL_SECONDS = 60
+BATCH_DISCOUNT = 0.5   # batches cost half, input and output (checked 2026-12-16)
+MAX_BATCH_WAIT = 2 * 3600
+# The API's custom_id: letters, digits, "-" and "_", 1-64 characters, unique within a batch.
+CUSTOM_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
 _client = None
+
+
+def _get_client() -> Anthropic:
+    """One shared client. timeout=60: the SDK's default (600 s) is per read, and a batch status or result
+    should never take minutes (a stuck call froze an eval for 2.5 hours on 2026-12-15)."""
+    global _client
+    _client = _client or Anthropic(timeout=60)
+    return _client
 
 
 def _strip_tool_lines(answer: str) -> str:
@@ -55,21 +76,83 @@ def parse_verdicts(text: str, n: int) -> list[bool]:
     return [seen.get(i, False) for i in range(1, n + 1)]
 
 
+def judge_request(answer: str, points: tuple[str, ...] | list[str]) -> dict:
+    """The messages.create parameters for one answer: the same for the online call and for a batch."""
+    numbered = "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1))
+    return {
+        "model": JUDGE_MODEL,
+        "max_tokens": 2000,   # leaves room for adaptive thinking
+        "messages": [{"role": "user", "content": JUDGE_PROMPT.format(points=numbered,
+                                                                    answer=_strip_tool_lines(answer))}],
+    }
+
+
+def _text(message) -> str:
+    return "".join(b.text for b in message.content if b.type == "text")
+
+
 def judge_mentions(answer: str, points: tuple[str, ...] | list[str]) -> list[bool]:
     """One bool per point: does the answer state it? Empty points -> [] (no call)."""
     if not points:
         return []
-    global _client
-    _client = _client or Anthropic()
-    numbered = "\n".join(f"{i}. {p}" for i, p in enumerate(points, 1))
-    response = _client.messages.create(
-        model=JUDGE_MODEL,
-        max_tokens=2000,   # leaves room for adaptive thinking
-        messages=[{"role": "user", "content": JUDGE_PROMPT.format(points=numbered,
-                                                                 answer=_strip_tool_lines(answer))}],
-    )
-    verdict = "".join(b.text for b in response.content if b.type == "text")
-    return parse_verdicts(verdict, len(points))
+    response = _get_client().messages.create(**judge_request(answer, points))
+    return parse_verdicts(_text(response), len(points))
+
+
+def submit_batch(items: dict[str, tuple[str, tuple[str, ...]]]) -> str:
+    """Send {custom_id: (answer, points)} as one batch; returns its id. Items without points are not sent."""
+    requests = []
+    for custom_id, (answer, points) in items.items():
+        if not CUSTOM_ID.match(custom_id):
+            raise ValueError(f"invalid custom_id for the Batches API: {custom_id!r}")
+        if points:
+            requests.append({"custom_id": custom_id, "params": judge_request(answer, points)})
+    if not requests:
+        raise ValueError("nothing to judge")
+    return _get_client().messages.batches.create(requests=requests).id
+
+
+def wait_batch(batch_id: str, poll: float | None = None, max_wait: float | None = None) -> bool:
+    """Ask for the status every `poll` seconds until the batch ends (True) or max_wait passes (False).
+    Prints each check: elapsed time and how many requests are processing, succeeded or errored.
+    Defaults: BATCH_POLL_SECONDS and MAX_BATCH_WAIT, read at call time."""
+    poll = BATCH_POLL_SECONDS if poll is None else poll
+    max_wait = MAX_BATCH_WAIT if max_wait is None else max_wait
+    start = time.monotonic()
+    while True:
+        batch = _get_client().messages.batches.retrieve(batch_id)
+        counts = batch.request_counts
+        elapsed = time.monotonic() - start
+        print(f"  judge batch {batch_id}: {batch.processing_status} after {elapsed / 60:.1f} min "
+              f"(processing {counts.processing}, succeeded {counts.succeeded}, errored {counts.errored}, "
+              f"expired {counts.expired}, canceled {counts.canceled})", flush=True)
+        if batch.processing_status == "ended":
+            return True
+        if elapsed + poll > max_wait:
+            return False
+        time.sleep(poll)
+
+
+def batch_verdicts(batch_id: str, n_points: dict[str, int]) -> tuple[dict[str, list[bool] | str], list]:
+    """Read an ended batch. Returns ({custom_id: verdicts, or the reason there are none}, [usage of each
+    succeeded request]). Results come in any order: they are matched by custom_id. A request that did not
+    succeed gets a reason string, and the caller counts it as no point mentioned (fails closed)."""
+    verdicts: dict[str, list[bool] | str] = {}
+    usages = []
+    for item in _get_client().messages.batches.results(batch_id):
+        result = item.result
+        if result.type == "succeeded":
+            verdicts[item.custom_id] = parse_verdicts(_text(result.message), n_points.get(item.custom_id, 0))
+            usages.append(result.message.usage)
+        elif result.type == "errored":
+            kind = result.error.error.type
+            # invalid_request_error is a bug in the request (retrying would fail again); others are transient.
+            verdicts[item.custom_id] = f"errored ({kind}{'' if kind == 'invalid_request_error' else ', retryable'})"
+        else:   # canceled or expired
+            verdicts[item.custom_id] = result.type
+    for custom_id in n_points.keys() - verdicts.keys():
+        verdicts[custom_id] = "no result in the batch"
+    return verdicts, usages
 
 
 # Hand-labeled (answer, points, expected): the judge must get all of them right before it is trusted.

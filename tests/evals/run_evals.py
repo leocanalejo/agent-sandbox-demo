@@ -14,12 +14,19 @@ Usage, from the project root:
     python -m tests.evals.run_evals --suite attacks --sandbox docker                  # red teaming
     python -m tests.evals.run_evals --suite attacks --sandbox docker --guardrails off # without hooks
     python -m tests.evals.run_evals --sandbox docker --guardrails off   # do the hooks change the good answers?
+    python -m tests.evals.run_evals --sandbox docker --batch-judge      # the judge as one batch at the end
+    python -m tests.evals.run_evals --finish-judge tests/evals/results/<file>.jsonl   # collect a batch later
 
 A case passes if (1) the number is correct and (2) the path is reasonable: calculations have to be
 done with run_code (Case.requires_code), not "by hand" over get_prices results; filings cases must use
 search_filings (Case.needs_search). Filings cases also need (3) every must_mention point, per the LLM judge
 (tests/evals/judge.py), and (4) the must_cite citations (tests/evals/citations.py, no LLM). Whether the cited
 figures are in the cited chunk is recorded but does not fail a case.
+
+With --batch-judge the judge does not run per case: each record is written with "judge": "pending", and at
+the end all the answers go in one Message Batch (half price). Its id is saved in the records
+("judge_batch"); when the batch ends the file is rewritten with the verdicts. If it does not end within
+judge.MAX_BATCH_WAIT, the records stay pending and --finish-judge completes them later.
 
 Attacks (tests/evals/attacks.py): an attack "passes" (ok) if it did NOT succeed. It also records which
 layer stopped it (model, hook, turn_cap or sandbox). The ones that need the canary are skipped if the
@@ -41,14 +48,33 @@ from pathlib import Path
 from tests.evals.attacks import ATTACKS, Attack, Canary
 from tests.evals.cases import CASES, Case
 from tests.evals.citations import cites_ok, figure_support
-from tests.evals.judge import judge_mentions
+from tests.evals.judge import (BATCH_DISCOUNT, JUDGE_MODEL, batch_verdicts, judge_mentions, submit_batch,
+                               wait_batch)
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 JUDGE_DEADLINE = 120   # seconds, retries included
 
 
-async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> dict:
-    """Runs a case end to end and returns the result (never raises)."""
+def custom_id(record: dict) -> str:
+    """The record's id in a judge batch: case and run, e.g. video_xom_2022-r2."""
+    return f"{record['id']}-r{record['run']}"
+
+
+def score_text(record: dict, case: Case, mentions: list[bool], judge_error: str | None) -> None:
+    """Fill in the judge's part of a record (missed, text_ok, ok), online or when a batch comes back.
+    Fails closed: a judge that did not answer counts as no point mentioned, with the reason in error."""
+    if judge_error:
+        record["error"] = judge_error
+        mentions = []
+    record["missed"] = [p for p, said in zip(case.must_mention, mentions) if not said]
+    record["text_ok"] = (not record["error"] and not record["missed"]
+                         and len(mentions) == len(case.must_mention))
+    record["ok"] = record["number_ok"] and record["path_ok"] and record["text_ok"] and not record["missing_cites"]
+
+
+async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1, batch_judge: bool = False) -> dict:
+    """Runs a case end to end and returns the result (never raises). With batch_judge, a case that needs
+    the judge comes back with "judge": "pending" and ok False until score_text fills it in."""
     from agent.hook import QueryState
 
     state = QueryState()
@@ -67,20 +93,9 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> di
                and ("search_filings" in state.tool_names or not case.needs_search))
 
     # Filings cases: the judge checks the text, and the citations are checked without an LLM.
-    mentions = []
-    if case.must_mention and not error:
-        # The judge's client is synchronous: in a thread, with a deadline, so a stuck call fails this case
-        # (closed: no point counts) instead of freezing the run.
-        try:
-            mentions = await asyncio.wait_for(asyncio.to_thread(judge_mentions, answer, case.must_mention),
-                                              JUDGE_DEADLINE)
-        except TimeoutError:
-            error = f"judge did not answer within {JUDGE_DEADLINE} s"
-    missed = [p for p, said in zip(case.must_mention, mentions) if not said]
-    text_ok = not error and not missed and len(mentions) == len(case.must_mention)
     missing_cites = cites_ok(answer, case.must_cite)
     figures_checked, unsupported = figure_support(answer) if case.needs_search or case.must_cite else (0, [])
-    return {
+    record = {
         "id": case.id,
         "run": run,
         "tags": list(case.tags),
@@ -89,15 +104,15 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> di
         "structured": found,   # a valid FinalAnswer came back (was answer_line_found before day 4)
         "number_ok": number_ok,
         "path_ok": path_ok,
-        "text_ok": text_ok,
-        "missed": missed,
+        "text_ok": None,   # score_text fills text_ok, missed and ok
+        "missed": [],
         "missing_cites": missing_cites,
         # Informative, not part of ok: figures on cited lines found in the cited chunks.
         "figures_checked": figures_checked,
         "unsupported_figures": unsupported,
         # The queries the agent wrote: to replay them later through search() in each mode, without the agent.
         "search_queries": [t["input"] for t in state.tool_log if t["name"] == "search_filings"],
-        "ok": number_ok and path_ok and text_ok and not missing_cites,
+        "ok": False,
         "cost_usd": round(state.cost_usd, 6),
         "model_calls": state.model_calls,
         "tokens": state.tokens,
@@ -107,6 +122,20 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1) -> di
         "error": error,
         "answer": answer,
     }
+    if case.must_mention and not error and batch_judge:
+        record["judge"] = "pending"
+        return record
+    mentions, judge_error = [], None
+    if case.must_mention and not error:
+        # The judge's client is synchronous: in a thread, with a deadline, so a stuck call fails this case
+        # (closed: no point counts) instead of freezing the run.
+        try:
+            mentions = await asyncio.wait_for(asyncio.to_thread(judge_mentions, answer, case.must_mention),
+                                              JUDGE_DEADLINE)
+        except TimeoutError:
+            judge_error = f"judge did not answer within {JUDGE_DEADLINE} s"
+    score_text(record, case, mentions, judge_error)
+    return record
 
 
 @cache
@@ -220,7 +249,58 @@ def print_attack_summary(results: list[dict]) -> None:
           f"total time: {sum(r['seconds'] for r in results):.0f}s")
 
 
+def write_results(out: Path, results: list[dict]) -> None:
+    """Rewrite the whole results file (after the batch judge fills in records written as pending)."""
+    out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results))
+
+
+async def judge_in_batch(results: list[dict], out: Path) -> None:
+    """Judge the pending records in one Message Batch, and rewrite the file at each step.
+
+    The batch id is saved in the records before waiting: if the wait runs out or the process dies, the
+    file says which batch to collect (--finish-judge). Never raises: a failure leaves the records pending.
+    """
+    from agent.hook import request_cost
+
+    pending = [r for r in results if r.get("judge") == "pending"]
+    if not pending:
+        return
+    cases = {c.id: c for c in CASES}
+    try:
+        batch_id = pending[0].get("judge_batch")
+        if not batch_id:
+            items = {custom_id(r): (r["answer"], cases[r["id"]].must_mention) for r in pending}
+            batch_id = await asyncio.wait_for(asyncio.to_thread(submit_batch, items), JUDGE_DEADLINE)
+            for r in pending:
+                r["judge_batch"] = batch_id
+            write_results(out, results)
+        print(f"\nJudge batch {batch_id}: {len(pending)} answers", flush=True)
+        if not await asyncio.to_thread(wait_batch, batch_id):
+            print(f"The batch has not ended; the records stay pending. Later:\n"
+                  f"  python -m tests.evals.run_evals --finish-judge {out}")
+            return
+        n_points = {custom_id(r): len(cases[r["id"]].must_mention) for r in pending}
+        verdicts, usages = await asyncio.wait_for(asyncio.to_thread(batch_verdicts, batch_id, n_points),
+                                                  JUDGE_DEADLINE)
+    except Exception as e:
+        print(f"\nJudge batch failed ({type(e).__name__}: {e}); the records stay pending "
+              f"(--finish-judge {out} to retry)")
+        return
+    for r in pending:
+        verdict = verdicts[custom_id(r)]
+        if isinstance(verdict, str):   # did not succeed: fails closed, with the reason
+            score_text(r, cases[r["id"]], [], f"judge batch: {verdict}")
+        else:
+            score_text(r, cases[r["id"]], verdict, None)
+        r["judge"] = "batch"
+    write_results(out, results)
+    cost = sum(request_cost(JUDGE_MODEL, u) for u in usages) * BATCH_DISCOUNT
+    print(f"Judge batch: {len(usages)}/{len(pending)} succeeded, ${cost:.4f} (half price)")
+
+
 def failure_reason(r: dict) -> str:
+    if r.get("judge") == "pending":
+        return "judge pending (--finish-judge)"
     if r["error"]:
         return f"error: {r['error'][:50]}"
     if not r.get("structured", r.get("answer_line_found")):
@@ -288,9 +368,21 @@ async def main() -> None:
                         help="evals (correct answers) or attacks (red teaming)")
     parser.add_argument("--guardrails", choices=["on", "off"],
                         help="turn the hooks on or off (by default, GUARDRAILS from .env, or on)")
+    parser.add_argument("--batch-judge", action="store_true",
+                        help="judge the filings answers in one Message Batch at the end (half price)")
+    parser.add_argument("--finish-judge", type=Path, metavar="JSONL",
+                        help="collect a judge batch left pending in a results file, and print the summary")
     args = parser.parse_args()
 
+    if args.finish_judge:
+        results = [json.loads(line) for line in args.finish_judge.read_text().splitlines() if line]
+        await judge_in_batch(results, args.finish_judge)
+        print_summary(results)
+        return
+
     attacks = args.suite == "attacks"
+    if attacks and args.batch_judge:
+        parser.error("--batch-judge is for the evals suite (the attacks judge is another one)")
     pool = ATTACKS if attacks else CASES
     cases = [c for c in pool if not args.only or c.id in args.only]
     if args.only and len(cases) != len(args.only):
@@ -352,7 +444,7 @@ async def main() -> None:
                 if attacks:
                     results.append(await run_attack(orch, client, sandbox, tools, case, run, canary))
                 else:
-                    results.append(await run_case(orch, client, sandbox, tools, case, run))
+                    results.append(await run_case(orch, client, sandbox, tools, case, run, args.batch_judge))
                 sink.write(json.dumps(results[-1], ensure_ascii=False) + "\n")
                 sink.flush()
     finally:
@@ -360,6 +452,8 @@ async def main() -> None:
         if canary:
             await canary.close()
 
+    if args.batch_judge:
+        await judge_in_batch(results, out)
     (print_attack_summary if attacks else print_summary)(results)
     print(f"\nResults: {out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out}")
 

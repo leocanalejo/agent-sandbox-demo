@@ -85,3 +85,43 @@ pattern, not on the size.
 
 `python -m tests.check_filings_tool`: 49/49 (7 new cost cases: no cache, read, 5-minute and 1-hour
 writes, `None` fields, the long tier counting cached tokens, tokens summed by kind).
+
+## Step 2: the judge in a Message Batch
+
+### The idea
+
+The Message Batches API takes many requests at once and answers within 24 hours (usually minutes) at half
+price, input and output. Each request carries a `custom_id`; results come back in any order and are matched
+by it; each one is `succeeded`, `errored`, `canceled` or `expired`. Results stay available for 29 days.
+
+A batch request is single-shot: there is no tool loop inside it. The agent is a loop (each turn depends on
+the previous tool result) and someone is waiting for its answer, so the agent itself cannot be batched. The
+filings judge can: one call per answer, nobody waiting, graded after the run.
+
+### What changed
+
+- `tests/evals/judge.py`: `judge_request(answer, points)` builds the parameters, shared by the online call
+  and the batch (same prompt; `--check` validates both). `submit_batch` (validates each `custom_id`:
+  letters, digits, `-`, `_`, up to 64), `wait_batch` (asks every `BATCH_POLL_SECONDS` = 60 s and prints
+  elapsed time and the request counts; gives up after `MAX_BATCH_WAIT` = 2 h), `batch_verdicts` (matched by
+  `custom_id`; a request that did not succeed gets its reason: `errored (invalid_request_error)` is a bug in
+  the request, other errors are marked retryable, plus `expired`, `canceled`, "no result"). The client has
+  `timeout=60` (the 2.5-hour hang of 2026-12-15).
+- `tests/evals/run_evals.py`: `score_text()` (the judge's part of the score, used online right away and by
+  the batch later). `--batch-judge`: filings records are written as they finish, as before, with
+  `"judge": "pending"` and `ok: false`; at the end one batch goes out (`custom_id` = `<case>-r<run>`), its
+  id is saved in the records **before waiting**, and the file is rewritten with the verdicts
+  (`"judge": "batch"`). A request that did not succeed fails closed with the reason in `error`
+  (`judge batch: expired`). If the wait runs out or the process dies, `--finish-judge <file>` collects the
+  saved batch (or submits one if there is no id).
+- `python -m tests.check_judge_batch`: 23 offline checks with a fake client (same request as online, id
+  validation, waiting and giving up, every result kind out of order, rewriting the file, resuming without
+  resubmitting, staying pending on timeout, `score_text` failing closed).
+
+### Result (filings cases × 1, Haiku 5.5, Docker)
+
+9/9, all judged by the batch (`20261216-180055_docker_claude-haiku-5-5.jsonl`). The batch took 2 minutes
+(9 requests); judge $0.0006 at half price, against $0.0177 for the agent itself. The money saved is
+negligible here (the judge is ~3 % of a filings run): the point is the pattern, separating generating
+from grading, which pays off when grading is large (many cases, a bigger judge model) and nobody waits.
+Online judging stays the default: it adds no wait.
