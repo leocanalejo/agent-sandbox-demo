@@ -68,9 +68,14 @@ def check(entries: list[dict]) -> list[tuple[str, bool, str]]:
     bad = failing(lambda e: e["url"].startswith("https://www.sec.gov/Archives/edgar/data/"))
     results.append(("archive url", not bad, ", ".join(bad)))
 
-    # 6. Every document is in the local cache, so extraction (Task 2) runs offline.
-    bad = failing(lambda e: (RAW_DIR / f"{e['accession']}.html").exists())
-    results.append(("raw html cached", not bad, ", ".join(bad)))
+    # 6. Every document is in the local cache, so extraction (Task 2) runs offline. The cache is git-ignored:
+    # with no cache folder at all (CI, a fresh clone) there is nothing to check, and the extracted text is
+    # already frozen in the repo. A cache folder with missing files still fails.
+    if RAW_DIR.exists():
+        bad = failing(lambda e: (RAW_DIR / f"{e['accession']}.html").exists())
+        results.append(("raw html cached", not bad, ", ".join(bad)))
+    else:
+        results.append((f"raw html cached: SKIPPED, no cache folder ({RAW_DIR})", True, ""))
 
     return results
 

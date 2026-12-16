@@ -58,10 +58,6 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: python -m tests.check_filings_embed
 
-      - name: check_filings_search
-        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: python -m tests.check_filings_search
-
       - name: check_filings_tool
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: python -m tests.check_filings_tool
@@ -89,7 +85,7 @@ jobs:
         if: ${{ !cancelled() && steps.sandbox_image.outcome == 'success' }}
         run: python -m tests.check_docker_sandbox
 
-      # --- pgvector store: the same compose file as on the Mac, not a service container, because the
+      # --- pgvector store (and the search check, which uses it): the same compose file as on the Mac, not a service container, because the
       # check runs "docker compose port" and requires the port bound to 127.0.0.1:5433 ---
 
       - name: Start pgvector and load the frozen chunks
@@ -102,3 +98,8 @@ jobs:
       - name: check_filings_store
         if: ${{ !cancelled() && steps.store.outcome == 'success' }}
         run: python -m tests.check_filings_store
+
+      # Fake Voyage clients, but the word search runs on the real table.
+      - name: check_filings_search
+        if: ${{ !cancelled() && steps.store.outcome == 'success' }}
+        run: python -m tests.check_filings_search
