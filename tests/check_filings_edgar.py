@@ -5,6 +5,7 @@ Usage, from the project root:
     python -m tests.check_filings_edgar
 """
 import json
+import os
 
 from filings.edgar import RAW_DIR, TICKERS
 from filings.ingest import MANIFEST
@@ -68,9 +69,14 @@ def check(entries: list[dict]) -> list[tuple[str, bool, str]]:
     bad = failing(lambda e: e["url"].startswith("https://www.sec.gov/Archives/edgar/data/"))
     results.append(("archive url", not bad, ", ".join(bad)))
 
-    # 6. Every document is in the local cache, so extraction (Task 2) runs offline.
-    bad = failing(lambda e: (RAW_DIR / f"{e['accession']}.html").exists())
-    results.append(("raw html cached", not bad, ", ".join(bad)))
+    # 6. Every document is in the local cache, so extraction (Task 2) runs offline. The cache is git-ignored,
+    # so CI never has it (the extracted text is frozen in the repo): skipped only there. GitHub Actions sets
+    # CI=true; anywhere else a missing cache folder (a moved or renamed RAW_DIR) still fails.
+    if os.getenv("CI") == "true" and not RAW_DIR.exists():
+        results.append((f"raw html cached: SKIPPED in CI, no cache folder ({RAW_DIR})", True, ""))
+    else:
+        bad = failing(lambda e: (RAW_DIR / f"{e['accession']}.html").exists())
+        results.append(("raw html cached", not bad, ", ".join(bad)))
 
     return results
 

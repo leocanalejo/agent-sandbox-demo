@@ -1,0 +1,105 @@
+name: Checks
+
+# Runs the project's checks (python -m tests.check_*) on every pull request and on every push to main.
+# Only the checks that need no API keys: the ones that call Voyage or Anthropic (check_filings_mcp,
+# check_filings_injection, check_agent_container) stay local. Putting keys in the secrets of a public repo,
+# for checks that any pull request triggers, is the risk this project is about.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to the same branch cancels the run still going for the previous one.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read   # read the code; this workflow neither comments nor pushes
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15   # ~5 min expected; a hung docker run or database must not hold the runner for 6 h
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"   # the local .venv's version, where every check passes
+          cache: pip               # reuses downloaded wheels between runs (key: requirements.txt)
+
+      - name: Install dependencies
+        id: deps
+        run: pip install -r requirements.txt
+
+      # Each check is its own step, so the summary shows which one failed. By default a failed step skips
+      # every later step; "!cancelled()" runs the step anyway (unless the whole run was cancelled), so one
+      # failing check does not hide the others. Each step also requires the setup it depends on: if the
+      # install failed, running the checks would only repeat the same ImportError nine times.
+
+      # --- Offline: only Python and the files in the repo (fake API clients where needed) ---
+
+      - name: check_filings_edgar
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_filings_edgar
+
+      - name: check_filings_extract
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_filings_extract
+
+      - name: check_filings_chunk
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_filings_chunk
+
+      - name: check_filings_embed
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_filings_embed
+
+      - name: check_filings_tool
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_filings_tool
+
+      - name: check_streaming
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_streaming
+
+      - name: check_judge_batch
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_judge_batch
+
+      - name: check_decision_judge
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_decision_judge
+
+      # --- Docker sandbox: the runner has Docker; the image is built exactly as on the Mac ---
+
+      - name: Build the run-code-sandbox image
+        id: sandbox_image
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: docker build -t run-code-sandbox docker/
+
+      - name: check_docker_sandbox
+        if: ${{ !cancelled() && steps.sandbox_image.outcome == 'success' }}
+        run: python -m tests.check_docker_sandbox
+
+      # --- pgvector store (and the search check, which uses it): the same compose file as on the Mac, not a service container, because the
+      # check runs "docker compose port" and requires the port bound to 127.0.0.1:5433 ---
+
+      - name: Start pgvector and load the frozen chunks
+        id: store
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          docker compose -f filings/compose.yaml up -d --wait   # --wait: until the healthcheck passes
+          python -m filings.ingest rebuild                       # from data/filings/, no Voyage calls
+
+      - name: check_filings_store
+        if: ${{ !cancelled() && steps.store.outcome == 'success' }}
+        run: python -m tests.check_filings_store
+
+      # Fake Voyage clients, but the word search runs on the real table.
+      - name: check_filings_search
+        if: ${{ !cancelled() && steps.store.outcome == 'success' }}
+        run: python -m tests.check_filings_search
