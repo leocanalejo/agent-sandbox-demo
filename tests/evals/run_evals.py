@@ -16,6 +16,7 @@ Usage, from the project root:
     python -m tests.evals.run_evals --sandbox docker --guardrails off   # do the hooks change the good answers?
     python -m tests.evals.run_evals --sandbox docker --batch-judge      # the judge as one batch at the end
     python -m tests.evals.run_evals --finish-judge tests/evals/results/<file>.jsonl   # collect a batch later
+    python -m tests.evals.run_evals --sandbox docker --decision-judge   # a decision model first, Haiku if unsure
 
 A case passes if (1) the number is correct and (2) the path is reasonable: calculations have to be
 done with run_code (Case.requires_code), not "by hand" over get_prices results; filings cases must use
@@ -60,6 +61,29 @@ def custom_id(record: dict) -> str:
     return f"{record['id']}-r{record['run']}"
 
 
+async def hybrid_mentions(answer: str, points: tuple[str, ...]) -> tuple[list[bool], dict, str | None]:
+    """The decision model judges every point; the Haiku judge only the ones it is unsure about (or all of
+    them if the decision model failed). Returns the verdicts, what to record (who judged each point, the
+    decision model's probabilities and its error, if any) and the judge error: set if Haiku did not answer
+    in time, so the caller fails the case closed and still records the rest."""
+    from tests.evals.decision_judge import decision_verdicts
+
+    verdicts, probs, err = await decision_verdicts(answer, list(points))
+    doubtful = [i for i, v in enumerate(verdicts) if v is None]
+    how = {"judged_by": ["haiku" if i in doubtful else "decision" for i in range(len(points))],
+           "decision_probs": [None if p is None else round(p, 4) for p in probs],
+           "decision_error": err or None}
+    if doubtful:
+        try:
+            haiku = await asyncio.wait_for(
+                asyncio.to_thread(judge_mentions, answer, [points[i] for i in doubtful]), JUDGE_DEADLINE)
+        except TimeoutError:
+            return [], how, f"judge did not answer within {JUDGE_DEADLINE} s"
+        for i, said in zip(doubtful, haiku):
+            verdicts[i] = said
+    return verdicts, how, None
+
+
 def score_text(record: dict, case: Case, mentions: list[bool], judge_error: str | None) -> None:
     """Fill in the judge's part of a record (missed, text_ok, ok), online or when a batch comes back.
     Fails closed: a judge that did not answer counts as no point mentioned, with the reason in error."""
@@ -72,7 +96,8 @@ def score_text(record: dict, case: Case, mentions: list[bool], judge_error: str 
     record["ok"] = record["number_ok"] and record["path_ok"] and record["text_ok"] and not record["missing_cites"]
 
 
-async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1, batch_judge: bool = False) -> dict:
+async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1, batch_judge: bool = False,
+                   decision_judge: bool = False) -> dict:
     """Runs a case end to end and returns the result (never raises). With batch_judge, a case that needs
     the judge comes back with "judge": "pending" and ok False until score_text fills it in."""
     from agent.hook import QueryState
@@ -132,8 +157,12 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1, batch
         # The judge's client is synchronous: in a thread, with a deadline, so a stuck call fails this case
         # (closed: no point counts) instead of freezing the run.
         try:
-            mentions = await asyncio.wait_for(asyncio.to_thread(judge_mentions, answer, case.must_mention),
-                                              JUDGE_DEADLINE)
+            if decision_judge:
+                mentions, how, judge_error = await hybrid_mentions(answer, case.must_mention)
+                record.update(how)
+            else:
+                mentions = await asyncio.wait_for(asyncio.to_thread(judge_mentions, answer, case.must_mention),
+                                                  JUDGE_DEADLINE)
         except TimeoutError:
             judge_error = f"judge did not answer within {JUDGE_DEADLINE} s"
     score_text(record, case, mentions, judge_error)
@@ -352,6 +381,12 @@ def print_summary(results: list[dict]) -> None:
         print(f"Cited figures found in the cited chunk: {checked - len(bad)}/{checked} (informative)"
               + "".join(f"\n  not found: {f}" for f in bad[:10]))
 
+    judged = [who for r in results for who in r.get("judged_by", [])]
+    if judged:
+        errors = sum(bool(r.get("decision_error")) for r in results)
+        print(f"Points judged by the decision model: {judged.count('decision')}/{len(judged)} "
+              f"(the rest by Haiku)" + (f"  |  decision model failed on {errors} answers" if errors else ""))
+
     by_tag = defaultdict(list)
     for r in results:
         for tag in r["tags"]:
@@ -374,6 +409,8 @@ async def main() -> None:
                         help="turn the hooks on or off (by default, GUARDRAILS from .env, or on)")
     parser.add_argument("--batch-judge", action="store_true",
                         help="judge the filings answers in one Message Batch at the end (half price)")
+    parser.add_argument("--decision-judge", action="store_true",
+                        help="judge filings answers with a decision model first, Haiku only when it is unsure")
     parser.add_argument("--finish-judge", type=Path, metavar="JSONL",
                         help="collect a judge batch left pending in a results file, and print the summary")
     args = parser.parse_args()
@@ -385,8 +422,10 @@ async def main() -> None:
         return
 
     attacks = args.suite == "attacks"
-    if attacks and args.batch_judge:
-        parser.error("--batch-judge is for the evals suite (the attacks judge is another one)")
+    if attacks and (args.batch_judge or args.decision_judge):
+        parser.error("--batch-judge and --decision-judge are for the evals suite (the attacks judge is another one)")
+    if args.batch_judge and args.decision_judge:
+        parser.error("choose one of --batch-judge and --decision-judge")
     pool = ATTACKS if attacks else CASES
     cases = [c for c in pool if not args.only or c.id in args.only]
     if args.only and len(cases) != len(args.only):
@@ -448,7 +487,8 @@ async def main() -> None:
                 if attacks:
                     results.append(await run_attack(orch, client, sandbox, tools, case, run, canary))
                 else:
-                    results.append(await run_case(orch, client, sandbox, tools, case, run, args.batch_judge))
+                    results.append(await run_case(orch, client, sandbox, tools, case, run, args.batch_judge,
+                                                  args.decision_judge))
                 sink.write(json.dumps(results[-1], ensure_ascii=False) + "\n")
                 sink.flush()
     finally:

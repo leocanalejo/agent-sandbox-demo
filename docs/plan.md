@@ -21,7 +21,7 @@ The demo is built in Python: the SDKs of the sandbox providers (such as E2B) are
 - [x] **Accounts:** an API key in the [Claude Console](https://platform.claude.com) with a spending limit (about 20 USD to start: develop with Sonnet, use Haiku for simple tasks and the largest model only to compare at the end; check usage every week) and free accounts on E2B (the main sandbox) and Agent37 (to compare in week 2), both with starting credits.
 - [x] **Claude Code:** used with the Pro plan (or higher), which is separate from the API key: the plan covers Claude Code and the API key pays for the demo's calls. Do not export ANTHROPIC\_API\_KEY globally: if it is set, Claude Code uses it instead of the plan and bills as API. Keep it in a .env file in the project.
 - [x] **Environment:** Docker, Python 3.12 and Claude Code installed.
-- [x] **Public repo** `agent-sandbox-demo` on GitHub from day 1, with daily commits.
+- [x] **Public repo** on GitHub from day 1, with daily commits (`sandboxed-stock-agent`; `agent-sandbox-demo` until 2026-12-16).
 
 ## Fundamentals — before week 1 (2-3 days, ∼10 h)
 
