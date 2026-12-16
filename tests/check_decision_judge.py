@@ -31,7 +31,7 @@ async def checks() -> list:
     decision_judge.decide = fake_decide
     os.environ["VERCEL_AI_GATEWAY_API_KEY"] = os.environ.get("VERCEL_AI_GATEWAY_API_KEY") or "fake"
 
-    verdicts, how = await run_evals.hybrid_mentions("an answer", POINTS)
+    verdicts, how, judge_error = await run_evals.hybrid_mentions("an answer", POINTS)
     out.append(ok("sure and edge points decided by the model", verdicts[0] is True and verdicts[1] is False
                   and verdicts[3] is True and verdicts[4] is False, str(verdicts)))
     out.append(ok("only the unsure point goes to Haiku", asked == [["unsure"]], str(asked)))
@@ -46,7 +46,7 @@ async def checks() -> list:
     async def failing(client, model, answer, points):
         return [None] * len(points), 0.0, "503: unavailable"
     decision_judge.decide = failing
-    verdicts, how = await run_evals.hybrid_mentions("an answer", POINTS)
+    verdicts, how, judge_error = await run_evals.hybrid_mentions("an answer", POINTS)
     out.append(ok("failure: all points to Haiku", asked == [list(POINTS)] and all(verdicts), str(asked)))
     out.append(ok("failure: error recorded", how["decision_error"] == "503: unavailable"
                   and set(how["judged_by"]) == {"haiku"}))
@@ -55,7 +55,7 @@ async def checks() -> list:
     asked.clear()
     saved = os.environ.pop("VERCEL_AI_GATEWAY_API_KEY")
     try:
-        verdicts, how = await run_evals.hybrid_mentions("an answer", POINTS)
+        verdicts, how, judge_error = await run_evals.hybrid_mentions("an answer", POINTS)
     finally:
         os.environ["VERCEL_AI_GATEWAY_API_KEY"] = saved
     out.append(ok("no key: all points to Haiku", asked == [list(POINTS)] and "not set" in how["decision_error"]))
@@ -69,7 +69,7 @@ async def checks() -> list:
     old = decision_judge.DECISION_DEADLINE
     decision_judge.DECISION_DEADLINE = 0.1
     try:
-        verdicts, how = await run_evals.hybrid_mentions("an answer", POINTS)
+        verdicts, how, judge_error = await run_evals.hybrid_mentions("an answer", POINTS)
     finally:
         decision_judge.DECISION_DEADLINE = old
     out.append(ok("timeout: all points to Haiku", asked == [list(POINTS)] and "0.1 s" in how["decision_error"],
@@ -81,8 +81,42 @@ async def checks() -> list:
     async def all_sure(client, model, answer, points):
         return [0.99] * len(points), 0.0, ""
     decision_judge.decide = all_sure
-    verdicts, how = await run_evals.hybrid_mentions("an answer", POINTS)
+    verdicts, how, judge_error = await run_evals.hybrid_mentions("an answer", POINTS)
     out.append(ok("all sure: Haiku not called", asked == [] and all(verdicts)))
+    out.append(ok("all sure: no judge error", judge_error is None))
+
+    # A 200 with an unexpected body raises inside decide: still never raises, everything goes to Haiku.
+    asked.clear()
+
+    async def malformed(client, model, answer, points):
+        return {a["name"]: 1 for a in [{}]}   # KeyError, as with an answer that has no "name"
+    decision_judge.decide = malformed
+    verdicts, how, judge_error = await run_evals.hybrid_mentions("an answer", POINTS)
+    out.append(ok("malformed response: all points to Haiku", asked == [list(POINTS)] and all(verdicts)
+                  and "KeyError" in (how["decision_error"] or ""), str(how["decision_error"])))
+
+    # Haiku times out: the case fails closed, and who judged what is still returned for the record.
+    def slow_haiku(answer, points):
+        import time
+        time.sleep(1)
+        return [True] * len(points)
+    run_evals.judge_mentions = slow_haiku
+    decision_judge.decide = fake_decide
+    old = run_evals.JUDGE_DEADLINE
+    run_evals.JUDGE_DEADLINE = 0.1
+    try:
+        verdicts, how, judge_error = await run_evals.hybrid_mentions("an answer", POINTS)
+    finally:
+        run_evals.JUDGE_DEADLINE = old
+    out.append(ok("Haiku timeout: no verdicts, judge error set", verdicts == [] and "0.1 s" in (judge_error or ""),
+                  str(judge_error)))
+    out.append(ok("Haiku timeout: audit trail kept", how["judged_by"][2] == "haiku" and how["decision_probs"] == PROBS))
+
+    # choose(): when several pairs decide as many points, the highest YES threshold wins, then the lowest NO.
+    pts = [{"probs": {"m": 0.995}, "truth": True},
+           {"probs": {"m": 0.001}, "truth": False}]
+    out.append(ok("choose: ties go to the strictest pair", decision_judge.choose(pts, "m") == (0.01, 0.99),
+                  str(decision_judge.choose(pts, "m"))))
     return out
 
 

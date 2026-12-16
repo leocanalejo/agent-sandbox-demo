@@ -61,22 +61,27 @@ def custom_id(record: dict) -> str:
     return f"{record['id']}-r{record['run']}"
 
 
-async def hybrid_mentions(answer: str, points: tuple[str, ...]) -> tuple[list[bool], dict]:
+async def hybrid_mentions(answer: str, points: tuple[str, ...]) -> tuple[list[bool], dict, str | None]:
     """The decision model judges every point; the Haiku judge only the ones it is unsure about (or all of
-    them if the decision model failed). Returns the verdicts and what to record: who judged each point,
-    the decision model's probabilities and its error, if any. Raises TimeoutError if Haiku does not answer."""
+    them if the decision model failed). Returns the verdicts, what to record (who judged each point, the
+    decision model's probabilities and its error, if any) and the judge error: set if Haiku did not answer
+    in time, so the caller fails the case closed and still records the rest."""
     from tests.evals.decision_judge import decision_verdicts
 
     verdicts, probs, err = await decision_verdicts(answer, list(points))
     doubtful = [i for i, v in enumerate(verdicts) if v is None]
+    how = {"judged_by": ["haiku" if i in doubtful else "decision" for i in range(len(points))],
+           "decision_probs": [None if p is None else round(p, 4) for p in probs],
+           "decision_error": err or None}
     if doubtful:
-        haiku = await asyncio.wait_for(asyncio.to_thread(judge_mentions, answer, [points[i] for i in doubtful]),
-                                       JUDGE_DEADLINE)
+        try:
+            haiku = await asyncio.wait_for(
+                asyncio.to_thread(judge_mentions, answer, [points[i] for i in doubtful]), JUDGE_DEADLINE)
+        except TimeoutError:
+            return [], how, f"judge did not answer within {JUDGE_DEADLINE} s"
         for i, said in zip(doubtful, haiku):
             verdicts[i] = said
-    return verdicts, {"judged_by": ["haiku" if i in doubtful else "decision" for i in range(len(points))],
-                      "decision_probs": [None if p is None else round(p, 4) for p in probs],
-                      "decision_error": err or None}
+    return verdicts, how, None
 
 
 def score_text(record: dict, case: Case, mentions: list[bool], judge_error: str | None) -> None:
@@ -153,7 +158,7 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1, batch
         # (closed: no point counts) instead of freezing the run.
         try:
             if decision_judge:
-                mentions, how = await hybrid_mentions(answer, case.must_mention)
+                mentions, how, judge_error = await hybrid_mentions(answer, case.must_mention)
                 record.update(how)
             else:
                 mentions = await asyncio.wait_for(asyncio.to_thread(judge_mentions, answer, case.must_mention),

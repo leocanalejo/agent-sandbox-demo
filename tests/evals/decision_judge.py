@@ -97,6 +97,8 @@ async def decision_verdicts(answer: str, points: list[str]) -> tuple[list[bool |
                                                    DECISION_DEADLINE)
     except TimeoutError:
         probs, err = [None] * len(points), f"no answer within {DECISION_DEADLINE} s"
+    except Exception as e:   # e.g. a 200 with an unexpected body (KeyError, AttributeError): Haiku decides
+        probs, err = [None] * len(points), f"{type(e).__name__}: {e}"[:120]
     return [apply(p, DECISION_LOW, DECISION_HIGH) for p in probs], probs, err
 
 
@@ -279,11 +281,12 @@ HIGHS = (0.7, 0.8, 0.9, 0.95, 0.98, 0.99)
 
 def choose(points: list[dict], model: str) -> tuple[float, float]:
     """The pair that decides the most points with no wrong verdict. A false YES would hide a real agent
-    failure, so it is never allowed; ties go to the first (strictest) pair found."""
+    failure, so it is never allowed. Ties go to the strictest pair: the highest YES threshold first (a false
+    YES is the costly mistake), then the lowest NO threshold, hence the search order."""
     best = (0.0, 1.0)   # decide nothing: everything goes to Haiku
     best_decided = -1
-    for lo in LOWS:
-        for hi in HIGHS:
+    for hi in reversed(HIGHS):
+        for lo in LOWS:
             s = score(points, model, lo, hi)
             if s["false_yes"] == 0 and s["false_no"] == 0 and s["decided"] > best_decided:
                 best, best_decided = (lo, hi), s["decided"]

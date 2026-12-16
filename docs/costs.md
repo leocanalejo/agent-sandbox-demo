@@ -299,3 +299,24 @@ judged **55 of 60 points** (92 %), Haiku the other 5. All five were between 0.84
 to every one: with the tune runs' 0.7 they would have been decided the same way, so raising the threshold
 cost five Haiku calls, cheap insurance against a false YES. No rate-limit waits at the eval's pace
 (~10 s per case). Online judging (Haiku only) stays the default.
+
+### Limits (from the PR #2 review)
+
+- **15 hand-labeled points is little evidence.** 15/15 is compatible with a true accuracy of about 80 %
+  (lower bound of the 95 % interval). pplx-decider-flash is a reasonable default here, not a validated
+  judge. The number that matters is the false-YES rate on near-miss NOs (another figure, another company, a
+  mention that is negated), and there are only a handful of those.
+- **The label fixes moved the thresholds.** `TRUTH_FIXES` was written after seeing which points the models
+  flagged. With the fixes, pplx agrees on 467/468 constructed NOs and the tune runs give 0.05 / 0.7 (99 % of
+  validation decided). Without them it is 464/468, and a threshold with 0 wrong on the tune runs has to go up
+  to 0.98, deciding 82 % of tune and 83 % of validation. The fixes follow the labeling rule (the answer
+  objectively says it), but the 99 % is the optimistic figure.
+- **The constructed NOs are easy.** They are another case's points, unrelated to the answer, so they test
+  "not obviously unrelated" more than "close but wrong".
+- **Fixed after the review:** `choose()` broke ties toward the loosest YES threshold instead of the strictest
+  (same result on these runs); `decision_verdicts` could raise on a 200 with an unexpected body (now it falls
+  back to Haiku); a Haiku timeout in `hybrid_mentions` dropped `judged_by` and the probabilities from the
+  record (now they are kept and the case still fails closed). `check_decision_judge` 15/15.
+- **Claimed by the review, not true:** that the 5 points sent to Haiku in the filings × 3 run came from 429s.
+  `decision_error` is empty in all 27 records; the five had probabilities 0.84-0.90. The `run_evals` path
+  does have no rate pacing; a 429 waits 65 s and then falls back to Haiku: slower, still safe.
