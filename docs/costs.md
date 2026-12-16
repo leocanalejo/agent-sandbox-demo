@@ -125,3 +125,58 @@ filings judge can: one call per answer, nobody waiting, graded after the run.
 negligible here (the judge is ~3 % of a filings run): the point is the pattern, separating generating
 from grading, which pays off when grading is large (many cases, a bigger judge model) and nobody waits.
 Online judging stays the default: it adds no wait.
+
+## Step 3: streaming
+
+### The idea
+
+Without streaming, the API returns the reply when the model has finished thinking, calling tools and
+writing. With streaming the reply arrives as events while it is generated (`message_start`,
+`content_block_start`, deltas, `content_block_stop`, `message_delta` with `stop_reason` and usage,
+`message_stop`). It does not save money (same tokens, same price): it changes when the user sees
+something, and it lets the client tell "still sending" from "dead connection".
+
+### What changed
+
+- `agent/orchestrator.py`: `call_model()` replaces `parse()`. `anthropic.messages.stream(...)` takes
+  `output_format=FinalAnswer` (and `cache_control` directly, so the `extra_body` is gone) and
+  `get_final_message()` returns the same object `parse()` did, `parsed_output` included.
+- Two timeouts: `STREAM_IDLE` (60 s) wraps each wait for the next event, and also the wait for the
+  response headers (entering the SDK's stream manager sends the request and waits for them, SDK 2.14.0):
+  `StreamStalled`. `API_DEADLINE` (180 s) still wraps the whole call, for a stream that trickles and never
+  ends. The 2.5-hour hang of 2026-12-15 (a stuck read) would now stop in 60 s.
+- `on_event` (optional) in `process_query`: short progress lines when a thinking, tool_use or text block
+  starts, and how long each tool took. `chat_loop` prints them; the evals pass nothing. The reply itself is
+  shown only at the end: streaming it live would show it before `post_answer` checks it (a check on the
+  final output cannot hide what the user already saw), and it is short (~1-2 s to write).
+- `QueryState.first_event_s` (per model call, timed from before the request) and `max_event_gap_s`, saved
+  in the eval JSONL.
+- `python -m tests.check_streaming`: 14 offline checks with a fake stream (normal turn, progress lines,
+  timing, request arguments, stalled stream, headers that never come, trickling stream hitting
+  `API_DEADLINE`, `process_query` dropping the question from the history).
+
+What the chat shows now:
+
+```
+  thinking...
+  -> run_code
+     run_code done (0.6 s)
+  thinking...
+  writing...
+
+KO's worst drawdown in 2022 was about -16.66% ...
+```
+
+### Result (full eval × 1, Haiku 5.5, Docker)
+
+Prediction: same cost and total time; the user sees something after ~1-2 s instead of ~7 s.
+
+35/36 (`20261216-190204_docker_claude-haiku-5-5.jsonl`): numeric 27/27, $0.00052/run; filings 8/9,
+$0.00139 (the miss is the known `video_xom_2022` leaving out refining margins, 1/3 in v4 too). Same cost as
+with the cache. Median question 4.35 s; first event after a median 0.5 s (max 1.7 s). Longest gap between
+events in a question: median 1.1 s, p90 1.6 s, max 2.9 s, so `STREAM_IDLE` = 60 s has a 20× margin
+(not measured with long context, where the API reads up to 531k tokens before the first event).
+
+A first run had the timing wrong (first event 0.00 s): the clock started after entering the stream
+manager, which already waits for the headers. Found by distrusting a number faster than a network round
+trip; fixed, and the idle check now covers that wait too.

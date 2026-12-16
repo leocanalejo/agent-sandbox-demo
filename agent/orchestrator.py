@@ -3,6 +3,9 @@ import logging
 import os
 import re
 import sys
+import time
+from collections.abc import Callable
+from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,6 +36,11 @@ MAX_TOOL_TURNS = 10
 # the whole request: on 2026-12-15 one call stayed open for 2.5 hours and froze an eval. A normal turn takes
 # 1-20 s (12 s with 531k tokens of long context).
 API_DEADLINE = 180  # seconds
+# The model's reply is streamed. STREAM_IDLE: seconds without any stream event before giving up on the call
+# (a dead connection shows up here in STREAM_IDLE instead of API_DEADLINE). It also covers the wait for the
+# first event, while the API reads the prompt. API_DEADLINE still caps the whole call: a stream that keeps
+# trickling never trips the idle check.
+STREAM_IDLE = 60  # seconds
 # Prompt caching (on by default; PROMPT_CACHE=off in .env or the environment to measure without it).
 # Two breakpoints: one on the system prompt, which caches tools + system (the API renders tools first) and is
 # shared by every question; and the request-level one, which the API puts on the last block and so moves
@@ -151,24 +159,79 @@ class McpServers:
         return await self.routes[name].call_tool(name, arguments)
 
 def cache_args() -> dict:
-    """The system prompt and the cache breakpoints for messages.parse (reads SYSTEM_PROMPT at call time:
+    """The system prompt and the cache breakpoints for messages.stream (reads SYSTEM_PROMPT at call time:
     the strategies comparison swaps it)."""
     if PROMPT_CACHE == "off":
         return {"system": SYSTEM_PROMPT}
     return {
         "system": [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-        # parse() has no cache_control parameter (create() does, SDK 2.14.0); extra_body goes into the
-        # request JSON as is.
-        "extra_body": {"cache_control": {"type": "ephemeral"}},
+        "cache_control": {"type": "ephemeral"},
     }
 
 
+class StreamStalled(TimeoutError):
+    """No stream event for STREAM_IDLE seconds."""
+
+
+# What on_event is told when a block starts: the model is thinking, calling a tool, or writing the reply.
+BLOCK_EVENTS = {"thinking": "thinking...", "redacted_thinking": "thinking...", "text": "writing..."}
+
+
+async def call_model(messages: list, tools: list, state: QueryState,
+                     on_event: Callable[[str], None] | None = None):
+    """One model turn, streamed. Returns the final message, as parse() did (parsed_output included).
+
+    Records the seconds to the first event and the longest gap between events in `state`, and tells
+    on_event (if any) when a thinking, tool_use or text block starts. Raises StreamStalled after STREAM_IDLE
+    seconds without events, TimeoutError past API_DEADLINE, and ValidationError if the final reply does not
+    fit FinalAnswer.
+    """
+    async def consume():
+        sent = last = time.monotonic()
+        # stream() takes output_format like parse(): the schema goes as output_config.format.
+        manager = anthropic.messages.stream(model=MODEL, max_tokens=MAX_TOKENS, messages=messages, tools=tools,
+                                            output_format=FinalAnswer, **cache_args())
+        async with AsyncExitStack() as stack:
+            # Entering sends the request and waits for the response headers (SDK 2.14.0): the idle check
+            # covers that wait too, and the timing starts before it.
+            try:
+                stream = await asyncio.wait_for(stack.enter_async_context(manager), STREAM_IDLE)
+            except TimeoutError:
+                raise StreamStalled(f"no response headers for {STREAM_IDLE} s") from None
+            events = aiter(stream)
+            while True:
+                try:
+                    event = await asyncio.wait_for(anext(events), STREAM_IDLE)
+                except StopAsyncIteration:
+                    break
+                except TimeoutError:
+                    raise StreamStalled(f"no stream event for {STREAM_IDLE} s") from None
+                now = time.monotonic()
+                if last == sent:
+                    state.first_event_s.append(round(now - sent, 2))
+                state.max_event_gap_s = max(state.max_event_gap_s, round(now - last, 2))
+                last = now
+                if on_event and event.type == "content_block_start":
+                    block = event.content_block
+                    if block.type == "tool_use":
+                        on_event(f"-> {block.name}")
+                    elif block.type in BLOCK_EVENTS:
+                        on_event(BLOCK_EVENTS[block.type])
+            return await stream.get_final_message()
+
+    return await asyncio.wait_for(consume(), API_DEADLINE)
+
+
 async def process_query(client: McpServers, sandbox: Sandbox, messages: list, query: str, tools: list,
-                        state: QueryState | None = None) -> Reply:
+                        state: QueryState | None = None,
+                        on_event: Callable[[str], None] | None = None) -> Reply:
     """Processes a question using Claude and the server's tools.
 
     `messages` is the history of the whole conversation: we receive it from chat_loop
     and keep extending it, so later questions have context.
+    `on_event` gets short progress lines while the question runs (chat_loop prints them; the evals pass
+    nothing). The reply itself is shown only at the end, after post_answer has checked it: streaming it
+    live would show it before the checks run.
     """
     start = len(messages)  # to undo if this question is left half-done
     messages.append({"role": "user", "content": query})
@@ -179,20 +242,13 @@ async def process_query(client: McpServers, sandbox: Sandbox, messages: list, qu
 
     for _ in range(MAX_TOOL_TURNS):
         try:
-            # parse() sends FinalAnswer's schema as output_config.format and validates the final reply.
             # Turns that call tools come back with tool_use blocks and parsed_output None.
-            response = await asyncio.wait_for(anthropic.messages.parse(
-                model=MODEL,
-                max_tokens=MAX_TOKENS,
-                messages=messages,
-                tools=tools,
-                output_format=FinalAnswer,
-                **cache_args(),
-            ), API_DEADLINE)
-        except TimeoutError:
+            response = await call_model(messages, tools, state, on_event)
+        except TimeoutError as e:   # StreamStalled (idle) or API_DEADLINE (total)
             del messages[start:]
-            logging.warning("Model call took more than %d s: question abandoned", API_DEADLINE)
-            final_text.append(f"[The model did not answer within {API_DEADLINE} s; this question was not kept in the history]")
+            why = str(e) or f"the model did not answer within {API_DEADLINE} s"
+            logging.warning("Model call abandoned: %s", why)
+            final_text.append(f"[{why[0].upper() + why[1:]}; this question was not kept in the history]")
             return Reply("\n".join(final_text), None, False)
         except ValidationError as e:
             # The API guarantees the schema except when the reply is cut (max_tokens) or refused; parse()
@@ -234,8 +290,12 @@ async def process_query(client: McpServers, sandbox: Sandbox, messages: list, qu
             if reason:
                 result, is_error = f"Blocked: {reason}", True    # nothing is executed
             else:
+                started = time.monotonic()
                 result, is_error = await execute_tool(client, sandbox, tool_use)
                 result = post_tool_use(tool_use.name, tool_use.input, result, is_error)
+                if on_event:
+                    on_event(f"   {tool_use.name} {'failed' if is_error else 'done'} "
+                             f"({time.monotonic() - started:.1f} s)")
             state.tool_log.append({"name": tool_use.name, "input": tool_use.input, "result": result,
                                    "is_error": is_error, "blocked": reason is not None})
 
@@ -287,8 +347,11 @@ async def chat_loop(client: McpServers, sandbox: Sandbox, tools: list) -> None:
 
         n = len(messages)
         try:
-            reply = await process_query(client, sandbox, messages, query, tools)
-            print("\n" + reply.text)
+            reply = await process_query(client, sandbox, messages, query, tools,
+                                        on_event=lambda line: print(f"  {line}", flush=True))
+            # The tool calls were already shown live: print the reply without the "[Calling tool ...]" lines.
+            print("\n" + "\n".join(line for line in reply.text.splitlines()
+                                    if not line.startswith("[Calling tool")))
         except Exception as e:
             del messages[n:]  # if it failed halfway, do not leave the history broken
             print(f"\nError: {e}")

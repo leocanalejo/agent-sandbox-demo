@@ -57,6 +57,10 @@ class QueryState:
     model_calls: int = 0    # model calls (turns)
     # Prompt tokens by kind, summed over the turns (uncached, read from the cache, written to it), and output:
     tokens: dict = field(default_factory=lambda: {"input": 0, "cache_read": 0, "cache_write": 0, "output": 0})
+    # Streaming: seconds from sending each model call to its first event, and the longest wait between two
+    # events (the first-event waits included) over the whole question.
+    first_event_s: list[float] = field(default_factory=list)
+    max_event_gap_s: float = 0.0
     tool_names: list[str] = field(default_factory=list)   # which tools it requested, in order (for the evals)
     # Each call with its input and the result the model saw (for red teaming):
     # {"name", "input", "result", "is_error", "blocked"}
