@@ -239,12 +239,45 @@ def check_wiring() -> list[tuple[str, bool, str]]:
     return results
 
 
+def check_cost() -> list[tuple[str, bool, str]]:
+    """request_cost: cached tokens priced by kind, and the long-context tier counting them."""
+    def usage(inp, read=0, write=0, out=0, write_1h=0):
+        return SimpleNamespace(input_tokens=inp, cache_read_input_tokens=read, cache_creation_input_tokens=write,
+                               output_tokens=out,
+                               cache_creation=SimpleNamespace(ephemeral_1h_input_tokens=write_1h,
+                                                              ephemeral_5m_input_tokens=write - write_1h))
+    m = "claude-haiku-5-5"
+    cases = [   # (name, usage, expected USD): Haiku 5.5 is $0.10/$0.50 per million, $0.50/$2.50 above 100K
+        ("no cache", usage(10_000, out=1_000), (10_000 * 0.10 + 1_000 * 0.50) / 1e6),
+        ("cache read at 0.1x", usage(1_000, read=9_000), (1_000 + 900) * 0.10 / 1e6),
+        ("5-minute write at 1.25x", usage(1_000, write=8_000), (1_000 + 10_000) * 0.10 / 1e6),
+        ("1-hour write at 2x", usage(0, write=8_000, write_1h=8_000), 16_000 * 0.10 / 1e6),
+        ("None cache fields", SimpleNamespace(input_tokens=500, cache_read_input_tokens=None,
+                                              cache_creation_input_tokens=None, output_tokens=0, cache_creation=None),
+         500 * 0.10 / 1e6),
+        # 2,000 uncached + 99,000 read = 101,000 prompt tokens: over the threshold, so the whole request is
+        # priced at the long tier even though most of it came from the cache.
+        ("long tier counts cached tokens", usage(2_000, read=99_000, out=100),
+         ((2_000 + 9_900) * 0.50 + 100 * 2.50) / 1e6),
+    ]
+    results = []
+    for name, u, expected in cases:
+        got = hook.request_cost(m, u)
+        results.append((f"cost: {name}", abs(got - expected) < 1e-12, f"{got} != {expected}"))
+    state = hook.QueryState()
+    hook.post_message_use_cost(m, state, usage(1_000, read=9_000, write=500, out=200))
+    results.append(("cost: tokens summed by kind",
+                    state.tokens == {"input": 1_000, "cache_read": 9_000, "cache_write": 500, "output": 200},
+                    str(state.tokens)))
+    return results
+
+
 async def _coro(value):
     return value
 
 
 def main() -> None:
-    results = check_results() + check_integrity() + check_failures() + check_wiring()
+    results = check_results() + check_integrity() + check_failures() + check_wiring() + check_cost()
     failures = [(name, detail) for name, ok, detail in results if not ok]
     for name, detail in failures:
         print(f"FAIL {name}: {detail}")

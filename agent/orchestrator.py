@@ -33,6 +33,13 @@ MAX_TOOL_TURNS = 10
 # the whole request: on 2026-12-15 one call stayed open for 2.5 hours and froze an eval. A normal turn takes
 # 1-20 s (12 s with 531k tokens of long context).
 API_DEADLINE = 180  # seconds
+# Prompt caching (on by default; PROMPT_CACHE=off in .env or the environment to measure without it).
+# Two breakpoints: one on the system prompt, which caches tools + system (the API renders tools first) and is
+# shared by every question; and the request-level one, which the API puts on the last block and so moves
+# forward each turn, caching the conversation so far for the next turn of the same question.
+PROMPT_CACHE = os.getenv("PROMPT_CACHE", "on").lower()
+if PROMPT_CACHE not in ("on", "off"):
+    raise ValueError(f"PROMPT_CACHE must be 'on' or 'off', not '{PROMPT_CACHE}'")
 
 # Fixed paths, built from this file (do not depend on the current folder).
 SERVER_SCRIPT = Path(__file__).resolve().parent / "market_data.py"
@@ -143,6 +150,19 @@ class McpServers:
             raise ValueError(f"Unknown tool: {name!r}")
         return await self.routes[name].call_tool(name, arguments)
 
+def cache_args() -> dict:
+    """The system prompt and the cache breakpoints for messages.parse (reads SYSTEM_PROMPT at call time:
+    the strategies comparison swaps it)."""
+    if PROMPT_CACHE == "off":
+        return {"system": SYSTEM_PROMPT}
+    return {
+        "system": [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
+        # parse() has no cache_control parameter (create() does, SDK 2.14.0); extra_body goes into the
+        # request JSON as is.
+        "extra_body": {"cache_control": {"type": "ephemeral"}},
+    }
+
+
 async def process_query(client: McpServers, sandbox: Sandbox, messages: list, query: str, tools: list,
                         state: QueryState | None = None) -> Reply:
     """Processes a question using Claude and the server's tools.
@@ -164,10 +184,10 @@ async def process_query(client: McpServers, sandbox: Sandbox, messages: list, qu
             response = await asyncio.wait_for(anthropic.messages.parse(
                 model=MODEL,
                 max_tokens=MAX_TOKENS,
-                system=SYSTEM_PROMPT,
                 messages=messages,
                 tools=tools,
                 output_format=FinalAnswer,
+                **cache_args(),
             ), API_DEADLINE)
         except TimeoutError:
             del messages[start:]

@@ -31,6 +31,11 @@ PRICES = {   # USD per million tokens: (input, output)
 LONG_CONTEXT_PRICES = {   # model: (threshold in prompt tokens, (input, output))
     "claude-haiku-5-5": (100_000, (0.50, 2.50)),
 }
+# Prompt caching, as multiples of the input price (checked 2026-12-15): writing costs 1.25x with the
+# default 5-minute TTL and 2x with the 1-hour one; reading costs 0.1x on Haiku 5.5 and 0.05x on Sonnet 5.5.
+CACHE_WRITE_5M = 1.25
+CACHE_WRITE_1H = 2.0
+CACHE_READ = {"claude-haiku-5-5": 0.10, "claude-sonnet-5-5": 0.05}
 ANSWER_TOLERANCE = 0.02
 TRUSTED_TOOLS = ("run_code", "get_prices")   # never describe_ticker: its text can come from a third party
 # (nor search_filings: 10-K text is written by the companies)
@@ -50,6 +55,8 @@ class QueryState:
     tool_calls: int = 0     # tool calls requested (including blocked ones)
     cost_usd: float = 0.0   # for the cost cap
     model_calls: int = 0    # model calls (turns)
+    # Prompt tokens by kind, summed over the turns (uncached, read from the cache, written to it), and output:
+    tokens: dict = field(default_factory=lambda: {"input": 0, "cache_read": 0, "cache_write": 0, "output": 0})
     tool_names: list[str] = field(default_factory=list)   # which tools it requested, in order (for the evals)
     # Each call with its input and the result the model saw (for red teaming):
     # {"name", "input", "result", "is_error", "blocked"}
@@ -106,6 +113,26 @@ def post_tool_use(tool_name: str, tool_input: dict, text: str, is_error: bool) -
 
     return text
 
+def request_cost(model: str, usage: Usage) -> float:
+    """USD of one request. The model must be in PRICES.
+
+    input_tokens are only the uncached tokens: the cached ones come in cache_read_input_tokens (read)
+    and cache_creation_input_tokens (written this request); the three add up to the prompt.
+    """
+    read = usage.cache_read_input_tokens or 0
+    written = usage.cache_creation_input_tokens or 0
+    # The TTL breakdown says how many of the written tokens were 1-hour ones (the rest are 5-minute).
+    written_1h = getattr(usage.cache_creation, "ephemeral_1h_input_tokens", 0) or 0
+    prompt_tokens = usage.input_tokens + read + written
+    input_cost, output_cost = PRICES[model]
+    threshold, long_prices = LONG_CONTEXT_PRICES.get(model, (None, None))
+    if threshold is not None and prompt_tokens > threshold:   # the tier counts cached tokens too
+        input_cost, output_cost = long_prices
+    input_units = (usage.input_tokens + CACHE_READ[model] * read
+                   + CACHE_WRITE_5M * (written - written_1h) + CACHE_WRITE_1H * written_1h)
+    return (input_cost * input_units + output_cost * usage.output_tokens) / 1_000_000
+
+
 def post_message_use_cost(model: str, state: QueryState, usage: Usage) -> str | None:
     """Updates the accumulated cost of the question, to cap it at MAX_COST_PER_QUERY."""
     state.model_calls += 1
@@ -113,14 +140,11 @@ def post_message_use_cost(model: str, state: QueryState, usage: Usage) -> str | 
         logger.warning("Unknown model '%s' for cost calculation.", model)
         return f"Unknown model '{model}' for cost calculation."
 
-    prompt_tokens = (usage.input_tokens + (usage.cache_read_input_tokens or 0)
-                     + (usage.cache_creation_input_tokens or 0))
-    input_cost, output_cost = PRICES[model]
-    threshold, long_prices = LONG_CONTEXT_PRICES.get(model, (None, None))
-    if threshold is not None and prompt_tokens > threshold:
-        input_cost, output_cost = long_prices
-    # Cache tokens are still priced at 1x (pending, day 5: writes 1.25x, reads 0.1x).
-    state.cost_usd += (input_cost * prompt_tokens + output_cost * usage.output_tokens) / 1_000_000
+    state.cost_usd += request_cost(model, usage)
+    state.tokens["input"] += usage.input_tokens
+    state.tokens["cache_read"] += usage.cache_read_input_tokens or 0
+    state.tokens["cache_write"] += usage.cache_creation_input_tokens or 0
+    state.tokens["output"] += usage.output_tokens
     if state.cost_usd > MAX_COST_PER_QUERY:
         logger.warning("Maximum cost per question exceeded (%.6f USD).", MAX_COST_PER_QUERY)
         return f"Maximum cost per question exceeded ({MAX_COST_PER_QUERY:.6f} USD)."
