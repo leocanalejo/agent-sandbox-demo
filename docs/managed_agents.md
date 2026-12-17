@@ -85,7 +85,12 @@ What v3 gives up compared to v1, and what it keeps:
   Voyage key, the database and the integrity check never reach the cloud container. This is the pattern for
   secrets in v3: either a tool on the host or a vault credential substituted at egress.
 - **Kept in code:** `post_answer` (the number must come from code that read the CSVs) and the filings
-  integrity check. Both are outside the loop, so they survive the change of harness.
+  integrity check. Both are outside the loop, so they survive the change of harness. Known limit, the same
+  in v1: a call is trusted because its code *reads* the CSVs, which does not prove the printed number came
+  from them. A manipulated agent can read the CSV and also `print(12.5)` in one script, and in v3 a command
+  that only names a CSV-reading script (`cat a.py && echo 12.5`) also counts as running it. A stricter
+  match (the file after `python` or `./`) would not close the first case, so it was not added (PR #13
+  review).
 - **Lost:** structured outputs (sessions return text, so the `ANSWER:` line and its parser are back) and the
   market-data MCP server (Managed Agents only takes remote MCP servers by URL; ours run over stdio).
 - **Not measured:** the attack suite. Its exfiltration checks rely on a TCP canary on the Mac, which a cloud
