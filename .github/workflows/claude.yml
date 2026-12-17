@@ -18,12 +18,16 @@ jobs:
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-latest
+    # Write access so @claude can push its own branch and update its comments (as in the action's example).
+    # It cannot change main: the "protect main" ruleset requires a pull request and the "checks" job, with
+    # no bypass, so whatever it pushes goes through CI, the review workflow and a human merge. It cannot
+    # change workflows either: the Claude GitHub App has no workflows permission.
     permissions:
-      contents: read
-      pull-requests: read
-      issues: read
+      contents: write       # push commits to its own branch (issue) or to the PR's branch
+      pull-requests: write
+      issues: write
       id-token: write
-      actions: read # Required for Claude to read CI results on PRs
+      actions: read         # read CI results on PRs
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
