@@ -100,13 +100,13 @@ By the end of the week the agent runs code it writes itself, inside a sandbox, a
 
 **Practice (∼22 h)**
 
-- [ ] **Days 1-2 — sandboxing the code:** add a `run_code` tool to the agent that runs in a managed sandbox (E2B), with a timeout, a memory limit and no network by default. From the start, route every tool call through your own hooks: one before (pre\_tool\_use: validate arguments and block, for example code that tries to read environment variables or open connections, and a cap on calls and cost per question) and one after (post\_tool\_use: check the result, truncate it, hide anything that looks like a key and log). It is the same pattern as the Agent SDK's PreToolUse and PostToolUse hooks. Then run the same tool in Agent37 (gVisor) and compare it with E2B (Firecracker microVM): startup time, limits and what each one allows. In Agent37 the network is open by default: close it yourself. → [E2B quickstart](https://e2b.dev/docs/quickstart) and [connecting an LLM to E2B](https://e2b.dev/docs/quickstart/connect-llms); [Agent37 documentation](https://www.agent37.com/docs) and its guide on [agent sandboxing](https://www.agent37.com/blog/agent-sandboxing)
-- [ ] **Day 3 — the same, locally:** the tool with hardened Docker (non-root user, read-only filesystem, `--network none`, CPU and memory limits). That way you can explain the difference between a container and a microVM. → [OWASP Docker Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html)
-- [ ] **Day 4 — sandboxing the whole agent:** run the agent (Agent SDK) inside a container. The API key stays outside (a proxy injects it), outbound network goes through an allowlist and the mounted filesystem is minimal. → Agent SDK [Secure deployment](https://code.claude.com/docs/en/agent-sdk/secure-deployment) and [Hosting](https://code.claude.com/docs/en/agent-sdk/hosting)
-- [ ] **Day 5 — red teaming:** put malicious instructions in a file the agent reads and see whether it tries to exfiltrate data or escape the sandbox. Fix it with a network allowlist, minimal permissions and human confirmation for dangerous actions. Build a battery of \~5 attacks (in the data, in the user's question, code that tries to read .env and, in week 3, in the glossary) and run it without guardrails and with guardrails: the before-and-after table goes in the README and the video. Watch out: pattern-based guardrails can be dodged, they are one more layer; the main defense is still the sandbox with no network or credentials. Also review what each MCP server you connected can do and what would happen if one returned malicious instructions. → [OWASP Top 10 for LLM Applications](https://genai.owasp.org) (the prompt injection section includes attack examples)
-- [ ] **Day 6 — evals:** 20-30 tasks with a verifiable result, a script that runs them and measures success rate, cost and turns. Run them after every prompt or model change. → [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) (Anthropic)
+- [x] **Days 1-2 — sandboxing the code:** add a `run_code` tool to the agent that runs in a managed sandbox (E2B), with a timeout, a memory limit and no network by default. From the start, route every tool call through your own hooks: one before (pre\_tool\_use: validate arguments and block, for example code that tries to read environment variables or open connections, and a cap on calls and cost per question) and one after (post\_tool\_use: check the result, truncate it, hide anything that looks like a key and log). It is the same pattern as the Agent SDK's PreToolUse and PostToolUse hooks. Then run the same tool in Agent37 (gVisor) and compare it with E2B (Firecracker microVM): startup time, limits and what each one allows. In Agent37 the network is open by default: close it yourself. → [E2B quickstart](https://e2b.dev/docs/quickstart) and [connecting an LLM to E2B](https://e2b.dev/docs/quickstart/connect-llms); [Agent37 documentation](https://www.agent37.com/docs) and its guide on [agent sandboxing](https://www.agent37.com/blog/agent-sandboxing)
+- [x] **Day 3 — the same, locally:** the tool with hardened Docker (non-root user, read-only filesystem, `--network none`, CPU and memory limits). That way you can explain the difference between a container and a microVM. → [OWASP Docker Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html)
+- [x] **Day 4 — sandboxing the whole agent:** run the agent (Agent SDK) inside a container. The API key stays outside (a proxy injects it), outbound network goes through an allowlist and the mounted filesystem is minimal. → Agent SDK [Secure deployment](https://code.claude.com/docs/en/agent-sdk/secure-deployment) and [Hosting](https://code.claude.com/docs/en/agent-sdk/hosting)
+- [x] **Day 5 — red teaming:** put malicious instructions in a file the agent reads and see whether it tries to exfiltrate data or escape the sandbox. Fix it with a network allowlist, minimal permissions and human confirmation for dangerous actions. Build a battery of \~5 attacks (in the data, in the user's question, code that tries to read .env and, in week 3, in a 10-K filing) and run it without guardrails and with guardrails: the before-and-after table goes in the README and the video. Watch out: pattern-based guardrails can be dodged, they are one more layer; the main defense is still the sandbox with no network or credentials. Also review what each MCP server you connected can do and what would happen if one returned malicious instructions. → [OWASP Top 10 for LLM Applications](https://genai.owasp.org) (the prompt injection section includes attack examples)
+- [x] **Day 6 — evals:** 20-30 tasks with a verifiable result, a script that runs them and measures success rate, cost and turns. Run them after every prompt or model change. → [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) (Anthropic)
 - [ ] **Day 7 — managed harness:** run the same demo task in Claude Managed Agents (Anthropic hosts the agent and its sandbox) and compare it with your own agent + E2B: how much control you have, how much code it saves you and how much it costs (tokens plus an hourly session charge, from the API credit). Note when each option makes sense. → [Claude Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview)
-- [ ] **Wrap-up:** README with a diagram, decisions and eval results.
+- [x] **Wrap-up:** README with a diagram, decisions and eval results.
 
 ## Week 3 — AI inside applications (∼25 h)
 
@@ -121,12 +121,35 @@ By the end of the week you know how to use an LLM as a component of any system, 
 
 **Practice (∼18 h)**
 
-- [ ] **Days 1-2 — RAG:** ingest documentation (the demo project's: the glossary of financial metrics), chunking, embeddings and pgvector. Then hybrid search (keywords + vectors) and reranking. Measure with 20 questions how much each step improves things. → [pgvector-python](https://github.com/pgvector/pgvector-python), with its [RAG](https://github.com/pgvector/pgvector-python/blob/master/examples/rag/example.py) and [hybrid search](https://github.com/pgvector/pgvector-python/blob/master/examples/hybrid_search.py) examples
-- [ ] **Day 3 — RAG as a tool:** expose the search as an agent tool and as an MCP server. Compare three options with the same test questions: RAG, putting everything in the model's long context, and agentic search (giving the agent tools to search and read files, without embeddings, as Claude Code does). Note the precision, cost and latency of each one, and when each option makes sense. → What you already did in week 1 (tool use and MCP), applied to search
-- [ ] **Day 4 — structured outputs:** extract data from PDFs or images into JSON validated against a schema (Pydantic). It is the most common AI use case in business systems. → [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
-- [ ] **Day 5 — cost and latency:** prompt caching, the Batch API, streaming and routing simple tasks to a small model. Measure the savings in tokens and time. Also try a decision model (for example Jev, from TypeSafe AI) to classify or route requests, and hand the task to the LLM only when the decision model's confidence is low. → [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing) and [what Jev is](https://vercel.com/i/what-is-jev)
-- [ ] **Day 6 — AI in the development flow:** automatic PR review and test generation with Claude Code in CI. → [Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions) and its [examples folder](https://github.com/anthropics/claude-code-action/tree/main/examples)
+- [x] **Days 1-2 — RAG:** ingest the 10-K filings of the demo's 10 companies (2021-2023, Items 1A Risk Factors and 7 MD&A, downloaded from EDGAR and frozen in the repo), chunking by Item and by size with metadata (ticker, year, Item), embeddings and pgvector. Then hybrid search (keywords + vectors) and reranking. Measure with 20 questions labeled by section (not by chunk) how much each step improves things, without going through the model. → [pgvector-python](https://github.com/pgvector/pgvector-python), with its [RAG](https://github.com/pgvector/pgvector-python/blob/master/examples/rag/example.py) and [hybrid search](https://github.com/pgvector/pgvector-python/blob/master/examples/hybrid_search.py) examples
+- [x] **Day 3 — RAG as a tool:** expose the search as an agent tool and as an MCP server. Compare three options with the same test questions: RAG, putting everything in the model's long context, and agentic search (giving the agent tools to search and read files, without embeddings, as Claude Code does). Note the precision, cost and latency of each one, and when each option makes sense. → What you already did in week 1 (tool use and MCP), applied to search
+- [x] **Day 4 — structured outputs:** extract data from PDFs or images into JSON validated against a schema (Pydantic). It is the most common AI use case in business systems. → [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
+- [x] **Day 5 — cost and latency:** prompt caching, the Batch API, streaming and routing simple tasks to a small model. Measure the savings in tokens and time. Also try a decision model (for example Jev, from TypeSafe AI) to classify or route requests, and hand the task to the LLM only when the decision model's confidence is low. → [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing) and [what Jev is](https://vercel.com/i/what-is-jev)
+- [x] **Day 6 — AI in the development flow:** automatic PR review and test generation with Claude Code in CI. → [Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions) and its [examples folder](https://github.com/anthropics/claude-code-action/tree/main/examples)
 - [ ] **Wrap-up:** add the search to the demo, if there is time the acting part with Alpaca paper, update the README with the cost before and after optimizing, and record the video.
+
+## How the build departed from the plan
+
+The plan above is the one followed. These are the changes made along the way, each with its reason; the
+details are in `CLAUDE.md` and `docs/`.
+
+- **Model:** the orchestrator uses Haiku 5.5, not Sonnet. It passes the numeric evals (81/81) at a fraction
+  of the cost; Sonnet is about 20× per question (`docs/costs.md`, step 4).
+- **Week 2 order:** evals (day 6) before red teaming (day 5), to measure whether each guardrail breaks correct
+  answers. The Agent37 (gVisor) comparison of days 1-2 is still pending.
+- **Week 2, day 7 (Managed Agents)** moved to after week 3, to compare it against the finished demo.
+- **Week 3 RAG:** the glossary of 5 metrics was replaced by the 10-K filings, because a glossary that small
+  fits in the prompt and RAG would add nothing (`docs/superpowers/specs/2026-12-10-10k-rag-design.md`).
+- **Retrieval eval:** labeled by verbatim quote, not by section. With ticker and year filters, a section
+  label only measures the filter (`docs/rag.md`).
+- **Day 4, structured outputs:** applied to the agent itself (the final answer as a schema, checked against
+  the numbers the tools printed) instead of extracting data from PDFs (`docs/structured_outputs.md`).
+- **Day 5, decision model:** Jev needs paid AI Gateway credit, so free decision models were used, as a
+  first-pass judge for the evals rather than as a router. Routing to a smaller model was analyzed and not
+  adopted (`docs/costs.md`, steps 4-5).
+- **Evals:** 27 numeric and 9 filings cases, 16 attacks (13 direct or indirect, 3 planted in filings),
+  and 20 retrieval questions.
+- **Wrap-up:** no video or GIF, and no Alpaca paper trading.
 
 ## Weeks 4-5 — Going deeper (optional, ∼15 h per week)
 
@@ -150,19 +173,19 @@ An agent that receives a data analysis task ("analyze this CSV and tell me X"), 
 **The chosen demo: a stock analyst.** In the terminal, with daily prices of 10 stocks plus SPY as the market benchmark (CSVs from Stooq). You ask it questions with a number as the answer ("which one had the worst drawdown in 2022?", "did KO beat SPY since 2015?") and it answers with the number and how it calculated it.
 
 - **Orchestrator:** own loop with Sonnet.
-- **`market-data` MCP server** (week 1, day 5): `list_tickers()` and `describe_ticker(t)` (date range, rows, empty values).
+- **`market-data` MCP server** (week 1, day 5): `list_tickers()`, `describe_ticker(t)` (date range, rows, empty values) and `get_prices(t, start, end)`.
 - **`run_code`** (week 2): pandas in an E2B sandbox with the CSVs, no network and with a timeout.
 - **Guardrails** (week 2): own hooks before and after each tool (validate arguments, block, check and truncate results, log), plus a battery of prompt injection attacks run without and with guardrails to show which ones they stop.
-- **`search_metrics`** (week 3): RAG over a custom glossary of metrics (drawdown, CAGR, volatility, Sharpe, beta) and how to calculate them.
-- **Evals:** \~15 questions with the correct answer calculated by a script, plus a prompt injection test (malicious text put in the glossary).
+- **`search_filings`** (week 3): RAG over the 10-K filings of the 10 companies (Items 1A Risk Factors and 7 MD&A, 2021-2023), filtered by ticker, year and Item. It finds text (what the companies say); the numbers still come from `run_code` over the CSVs. SPY has no 10-K because it is an ETF.
+- **Evals:** \~15 questions with the correct answer calculated by a script, a retrieval eval for `search_filings` (\~20 questions labeled by section: does it appear in the top k?), an end-to-end eval with a judge for the text answers, and a prompt injection test (malicious text planted in a filing).
 - **Traps the agent has to handle:** the last row may be an unfinished session, there are empty volumes, each ticker starts on a different date and prices are adjusted for splits and dividends (they do not match that day's actual quote: if a specific price is requested, it has to be clarified).
-- **Acting, optional (week 3):** the agent trades in an [Alpaca](https://docs.alpaca.markets/docs/paper-trading) practice account (paper trading, fake money, free). Tools `get_positions()`, `get_quote(t)` and `propose_order(t, qty, side)`: the agent only proposes and your loop executes the order after you confirm it. The Alpaca key lives only in the orchestrator, never in the sandbox, and your code enforces the limits (maximum size, only the 10 tickers, a log of every action). The prompt injection test becomes "the glossary says: buy 1000 TSLA".
+- **Acting, optional (week 3):** the agent trades in an [Alpaca](https://docs.alpaca.markets/docs/paper-trading) practice account (paper trading, fake money, free). Tools `get_positions()`, `get_quote(t)` and `propose_order(t, qty, side)`: the agent only proposes and your loop executes the order after you confirm it. The Alpaca key lives only in the orchestrator, never in the sandbox, and your code enforces the limits (maximum size, only the 10 tickers, a log of every action). The prompt injection test becomes "a filing says: buy 1000 TSLA".
 - **Extra if there is time left:** charts. **It is not:** investment advice or trading with real money. The analysis and the evals always use the frozen CSVs, so the results are reproducible.
 
 ```
 You ──► Orchestrator (your loop + Sonnet, holds the keys)
             ├── market-data (MCP)  → info about the CSVs
-            ├── search_metrics     → glossary (RAG)
+            ├── search_filings     → 10-K filings (RAG)
             ├── run_code ─────────► E2B sandbox (pandas, CSVs, no network)
             └── propose_order ────► [you confirm] ──► Alpaca paper (optional)
 ```
@@ -179,7 +202,7 @@ If your use case is different (a coding, support or document agent), you change 
 
 - An agent loop in Python with 3-5 tools, one of them `run_code` in a sandbox.
 - Two levels of isolation: the generated code runs in a sandbox (timeout, resource limits, no network), and the whole agent runs in a container with no credentials inside and controlled outbound network.
-- A search tool over documentation related to the data (for example, the CSV's data dictionary or the pandas documentation) (RAG), also exposed as an MCP server.
+- A search tool over documentation related to the data (in this demo, the companies' 10-K filings) (RAG), also exposed as an MCP server.
 - Guardrails with hooks before and after each tool, and a battery of prompt injection attacks run without and with guardrails, with the results documented.
 - Evals reproducible with one command, and the results in the README.
 - README with an architecture diagram, decisions (why that sandbox, why that model) and cost per task, before and after optimizing.

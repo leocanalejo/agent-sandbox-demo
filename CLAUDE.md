@@ -16,6 +16,14 @@ Full plan: `docs/plan.md` (exported from Claude Docs; if it is missing, ask me).
 - Mac arm64, Python in `.venv` (activate with `source .venv/bin/activate`).
 - `ANTHROPIC_API_KEY` lives in `.env` and is loaded with `load_dotenv()`. **Never** export it globally or commit `.env`.
 - Default model in the scripts: `claude-haiku-5-5`.
+- `main` is protected (ruleset "protect main"): every change goes through a PR with the `checks` job green, merged with rebase or squash.
+
+How to rebuild the local services (no API calls; from the root):
+```bash
+docker build -t run-code-sandbox docker/               # run_code's sandbox image (SANDBOX=docker)
+docker compose -f filings/compose.yaml up -d --wait    # Postgres + pgvector on 127.0.0.1:5433
+python -m filings.ingest rebuild                       # load the frozen chunks and embeddings
+```
 
 ## Structure
 ```
@@ -282,6 +290,7 @@ You ──► Orchestrator (own loop + Haiku, holds the keys)
   - `claude.yml`: `contents/pull-requests/issues: write` so @claude pushes its own branch (it pushes as `github-actions[bot]`; with `read` it got 403).
   - Repo: ruleset "protect main" (PR required, `checks` required, linear history, no force-push or deletion, no bypass); merge commits disabled (rebase or squash). Bot-triggered runs wait for approval (`first_time_contributors`). A PR that changes a Claude workflow cannot run it (must match main). `actions/checkout@v7`.
   - Issue #5 → `tests/check_market_data.py` (106 checks) written by @claude; first version failed in CI (assumed the injected warning is last), the review found it by running the check, @claude fixed the test (not the code).
-- **Next:** the week 3 wrap-up (Task 12 docs, README with the week 2 wrap-up, cost before/after, video; optional Alpaca). Optional: replay `search_queries` through vector/hybrid/rerank. Not re-run after the integrity check: the full eval (it cannot affect real chunks; all 2,240 verified).
+- **Week 3 wrap-up done (2026-12-17).** Task 12: `docs/plan.md` synced with Leo's Claude Docs plan (10-K RAG) plus a "How the build departed from the plan" section; filing injection results in `docs/sandbox.md`; rebuild block above. README rewritten: decisions table, evals, retrieval, RAG vs long context vs agentic, red teaming without/with guardrails, cost before/after. Every key-free command in the docs was run. Decided: no video or GIF, no Alpaca.
+- **Next:** week 2 day 7, Claude Managed Agents: run the demo task there and compare with the own agent (control, code saved, cost). Check the current docs first. Optional: replay `search_queries` through vector/hybrid/rerank. Not re-run after the integrity check: the full eval (it cannot affect real chunks; all 2,240 verified).
 - Older Claude Code sessions of this project are under `~/.claude/projects/-Users-leo-agent-sandbox-demo/` (the old path); the main one is `006f492e-….jsonl`.
 - `docs/plan.md` in the repo is outdated: Leo's current plan is the Spanish version exported from Claude Docs (with the 10-K RAG). Plan Task 12 syncs it.
