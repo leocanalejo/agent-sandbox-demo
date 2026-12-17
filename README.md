@@ -44,6 +44,17 @@ Details and the decisions behind them:
 - [docs/rag.md](docs/rag.md): the 10-K RAG pipeline, retrieval eval, RAG vs long context vs agentic search
 - [docs/structured_outputs.md](docs/structured_outputs.md): structured answers and the number check
 - [docs/costs.md](docs/costs.md): prompt caching, batch judging, streaming, model routing (analyzed, not adopted)
+- [docs/ci.md](docs/ci.md): CI with an agent in the loop: checks, Claude review, `@claude`, and the controls around them
+
+## CI and an agent in the loop
+
+Every pull request runs the 12 checks that need no API keys (Docker sandbox and pgvector included) and gets
+a review from Claude. Issues can be handed to `@claude`, which writes the change in its own branch. The agent
+is treated like the code in the sandbox: untrusted, with the safety around it. `main` only changes through a
+PR with green checks and a human merge, with no bypass. The agent cannot edit workflows, and its commits
+wait for human approval before CI runs them. The review runs with a strict tool list. No API keys go to CI.
+On PR #7, an agent-written test failed in CI. The review found the cause by running it, and the agent fixed
+the test, not the code under test. Details: [docs/ci.md](docs/ci.md).
 
 ## Running it
 
@@ -62,8 +73,8 @@ python -m agent.orchestrator                          # interactive chat
 ```
 
 Evals: `python -m tests.evals.run_evals --sandbox docker` (add `--repeat 3`, `--suite attacks`, `--list`).
-Offline checks, no API calls: `python -m tests.check_filings_tool`, `tests.check_streaming`,
-`tests.check_judge_batch`, among others in `tests/`.
+Checks: `python -m tests.check_<name>` for each `tests/check_*.py`. CI runs the 12 that need no API keys
+(`.github/workflows/checks.yml`); `check_filings_mcp`, `check_filings_injection` and `check_agent_container` stay local.
 
 ## Layout
 
