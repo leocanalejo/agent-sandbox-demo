@@ -14,6 +14,7 @@ import asyncio
 import json
 import re
 import sys
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -52,6 +53,7 @@ class SessionInfo:
     active_seconds: float = 0.0
     stop_reason: str = ""
     written: dict = field(default_factory=dict)   # path -> content of the files the agent wrote
+    stop: threading.Event = field(default_factory=threading.Event)   # set on timeout: the session thread quits
 
 
 last_session: SessionInfo | None = None   # the latest question's session, for the eval records
@@ -82,17 +84,37 @@ def _text(blocks) -> str:
     return "\n".join(b.text for b in (blocks or []) if getattr(b, "type", "") == "text")
 
 
+def _files_run_by(command: str, written: dict) -> list[str]:
+    """The written files a bash command names, by full path or by file name (`cd /tmp && python a.py`).
+    Only those count as its code: a file written earlier that the command does not run must not make an
+    unrelated call (`echo 12.5`) look like it read the CSVs."""
+    run = []
+    for path, content in written.items():
+        name = path.rsplit("/", 1)[-1]
+        if path in command or re.search(rf"(?<![\w./-]){re.escape(name)}(?![\w.-])", command):
+            run.append(content)
+    return run
+
+
 def _log_tool_use(event, state: QueryState, info: SessionInfo, pending: dict) -> None:
-    """Record a built-in tool call. bash is logged as run_code, with the files written before it appended to
-    its code, so post_answer's trust rules (a call that reads the CSVs, or only reuses trusted numbers) apply
-    to `python script.py` the same way they apply to v1's run_code."""
+    """Record a built-in tool call. bash is logged as run_code, with the files it runs appended to its code,
+    so post_answer's trust rules (a call that reads the CSVs, or only reuses trusted numbers) apply to
+    `python script.py` the same way they apply to v1's run_code."""
     state.tool_calls += 1
     state.tool_names.append(event.name)
     tool_input = dict(event.input or {})
+    path = str(tool_input.get("file_path"))
     if event.name == "write":
-        info.written[str(tool_input.get("file_path"))] = str(tool_input.get("content", ""))
+        info.written[path] = str(tool_input.get("content", ""))
+    elif event.name == "edit" and path in info.written:
+        old, new = tool_input.get("old_string"), tool_input.get("new_string")
+        if isinstance(old, str) and isinstance(new, str) and old in info.written[path]:
+            info.written[path] = info.written[path].replace(old, new)
+        else:   # an edit we cannot replay: forget the file, so running it is not trusted (fails closed)
+            del info.written[path]
     if event.name == "bash":
-        code = str(tool_input.get("command", "")) + "\n" + "\n".join(info.written.values())
+        command = str(tool_input.get("command", ""))
+        code = "\n".join([command, *_files_run_by(command, info.written)])
         entry = {"name": "run_code", "input": {"code": code}, "result": "", "is_error": False, "blocked": False}
     else:
         entry = {"name": event.name, "input": tool_input, "result": "", "is_error": False, "blocked": False}
@@ -134,6 +156,9 @@ def run_session(client: Anthropic, ids: dict, question: str, state: QueryState, 
         title=question[:80],
     )
     info.session_id = session.id
+    if info.stop.is_set():   # the deadline passed while the session was being created
+        client.beta.sessions.events.send(session.id, events=[{"type": "user.interrupt"}])
+        return ""
     replies: list[str] = []
     pending: dict[str, dict] = {}
     # Stream first, then send: the stream only delivers events that happen after it opens.
@@ -141,6 +166,8 @@ def run_session(client: Anthropic, ids: dict, question: str, state: QueryState, 
         client.beta.sessions.events.send(session.id, events=[
             {"type": "user.message", "content": [{"type": "text", "text": question}]}])
         for event in stream:
+            if info.stop.is_set():   # timed out: process_query sent the interrupt; run no more tools
+                break
             kind = event.type
             if kind == "agent.message":
                 replies.append(_text(event.content))
@@ -203,8 +230,12 @@ async def process_query(client, sandbox, history, question: str, tools, state: Q
         text = await asyncio.wait_for(asyncio.to_thread(run_session, api, ids, question, state, info, on_event),
                                       DEADLINE)
     except TimeoutError:
-        if info.session_id:   # stop the agent; the thread ends when the session goes idle
-            api.beta.sessions.events.send(info.session_id, events=[{"type": "user.interrupt"}])
+        info.stop.set()   # the thread quits at its next event (or right after creating the session)
+        if info.session_id:
+            try:
+                api.beta.sessions.events.send(info.session_id, events=[{"type": "user.interrupt"}])
+            except Exception as exc:   # the budget still caps the session
+                print(f"[interrupt failed for {info.session_id}: {exc}]", file=sys.stderr)
         return Reply(f"[no answer within {DEADLINE} s]", None, False)
     visible, value, found = split_answer(text)
     if info.stop_reason == "budget_reached":

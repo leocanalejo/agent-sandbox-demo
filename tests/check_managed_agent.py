@@ -7,7 +7,7 @@ Usage, from the project root:
 from types import SimpleNamespace as NS
 
 from agent.hook import QueryState, post_answer
-from managed_agents.agent import SessionInfo, _log_tool_use, split_answer
+from managed_agents.agent import SessionInfo, _files_run_by, _log_tool_use, run_session, split_answer
 
 
 def tool_use(name: str, tool_input: dict, id_: str):
@@ -52,7 +52,37 @@ def checks() -> list[tuple[str, bool, str]]:
     _log_tool_use(tool_use("bash", {"command": "python -c 'print(11.8 - (-12.7))'"}, "t3"), state2, info2, pending2)
     pending2["t3"]["result"] = "24.5"
     check("typed numbers not trusted", post_answer(24.5, state2), False)
+
+    # a file written earlier counts only for the bash call that runs it (review of PR #13)
+    _log_tool_use(tool_use("bash", {"command": "echo 12.5"}, "t4"), state, info, pending)
+    pending["t4"]["result"] = "12.5"
+    check("echo after a CSV script not trusted", post_answer(12.5, state), False)
+    check("run by file name", _files_run_by("cd /tmp && python a.py", info.written) != [], True)
+    check("file name inside another name", _files_run_by("python data.py", info.written), [])
+
+    # edits are replayed, so the code checked is the code that ran; an edit that cannot be replayed forgets
+    # the file (fails closed)
+    s3, i3, p3 = QueryState(), SessionInfo(), {}
+    _log_tool_use(tool_use("write", {"file_path": "/tmp/b.py", "content": "print(1)"}, "e1"), s3, i3, p3)
+    _log_tool_use(tool_use("edit", {"file_path": "/tmp/b.py", "old_string": "print(1)",
+                                    "new_string": "print(pd.read_csv('ko_us_d.csv'))"}, "e2"), s3, i3, p3)
+    check("edit replayed", "ko_us_d.csv" in i3.written["/tmp/b.py"], True)
+    _log_tool_use(tool_use("edit", {"file_path": "/tmp/b.py", "old_string": "missing", "new_string": "x"},
+                           "e3"), s3, i3, p3)
+    check("unreplayable edit forgets the file", "/tmp/b.py" in i3.written, False)
+
+    # timeout before the session existed: the thread interrupts it right after creating it, runs nothing more
+    sent = []
+    fake = NS(beta=NS(sessions=NS(create=lambda **kw: NS(id="sesn_1"),
+                                  events=NS(send=lambda sid, events: sent.append((sid, events[0]["type"]))))))
+    late = SessionInfo()
+    late.stop.set()
+    check("stopped session returns nothing", run_session(fake, IDS, "q", QueryState(), late), "")
+    check("stopped session interrupted", sent, [("sesn_1", "user.interrupt")])
     return out
+
+
+IDS = {"agent_id": "agent_x", "agent_version": 1, "environment_id": "env_x", "files": {}}
 
 
 def main() -> None:

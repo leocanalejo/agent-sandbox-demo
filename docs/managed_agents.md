@@ -30,9 +30,15 @@ Beta: `managed-agents-2026-04-01`, anthropic SDK 2.14.0 (checked in the docs on 
   `user.custom_tool_result`. `span.model_request_end` → tokens and cost. `session.status_idle` with
   `end_turn` → done.
 - **The same guardrail in code:** `post_answer` runs on the `ANSWER:` number. To make that possible, each
-  `bash` call goes into the tool log as `run_code`, with the scripts written before it appended to its code.
-  A `python script.py` that reads the CSVs is then trusted like v1's `run_code`, and one that only types
-  `11.8 - (-12.7)` is not. Checked offline in `python -m tests.check_managed_agent` (16/16, in CI).
+  `bash` call goes into the tool log as `run_code`, with the files it runs appended to its code (a written
+  file whose path or name appears in the command; `edit` calls are replayed, and an edit that cannot be
+  replayed drops the file). A `python script.py` that reads the CSVs is then trusted like v1's `run_code`,
+  and one that only types `11.8 - (-12.7)` is not. The first version appended *every* file written so far,
+  so after one CSV-reading script an `echo 12.5` counted as reading the data: found by the PR #13 review,
+  reproduced, fixed (eval × 1 after the fix: 36/36, 0 answers withheld, `20261217-221319_managed_claude-haiku-5-5.jsonl`). Checked offline in `python -m tests.check_managed_agent` (23/23, in CI).
+- **Timeouts:** after 300 s, `process_query` sets a stop flag and sends `user.interrupt`. The session thread
+  quits at its next event, or right after creating the session if the deadline passed during creation, and
+  runs no more tools.
 - **Same signature as v1's `process_query`,** so the eval runner drives v3 with `--harness managed` and the
   same cases and scoring.
 
