@@ -33,6 +33,13 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Commits that @claude pushes are made by github-actions[bot], and the action ignores bots by
+          # default: without this, the agent's own code (the code most worth reviewing) got a red "non-human
+          # actor" failure instead of a review. Only this bot, never '*'. No loop: this job can only read and
+          # comment, and claude.yml still ignores bots, so a review cannot trigger @claude.
+          # Setting allowed_bots turns auto mode off for every run of this workflow: only the tools listed
+          # in --allowedTools below can run, nothing a safety review would otherwise let through.
+          allowed_bots: "github-actions[bot]"
           # A progress comment on the PR, updated while it works and ending with the summary: the review
           # is visible even when it finds nothing, without making the full log (public here) verbose.
           track_progress: true
@@ -60,8 +67,10 @@ jobs:
 
             Verify before you claim. If a point depends on data (an eval result, a JSONL file, a log), open
             the file in the PR and check it; if you cannot check it, say it is unverified. This checkout has
-            no Docker, no database and no API keys: you cannot run the agent or the evals, so do not try,
-            and say which conclusions come from reading only.
+            no Docker, no database and no API keys: you cannot run the agent or the evals, so do not try.
+            You may install the dependencies (pip install -r requirements.txt) and run the offline checks
+            the PR touches (python -m tests.check_<name>). Say which conclusions come from running a check
+            and which from reading only.
 
             Output:
             - One inline comment per issue, on the line it is about, with mcp__github_inline_comment__create_inline_comment
@@ -69,6 +78,8 @@ jobs:
             - Your final message is the summary that stays on the PR: what the PR does in two lines, the
               issues by severity (blocking / should fix / minor), what you checked and what you could not.
               If there are no issues, say "No issues found" and what you checked.
+          # A strict list (see allowed_bots above): read the PR, comment, and run the repo's own checks, which
+          # is how the PR #7 review found a failing test. Nothing else: no other pip or python commands.
           claude_args: |
             --max-turns 30
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(pip install -r requirements.txt),Bash(python -m tests.check_*)"
