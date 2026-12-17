@@ -126,7 +126,7 @@ By the end of the week you know how to use an LLM as a component of any system, 
 - [x] **Day 4 — structured outputs:** extract data from PDFs or images into JSON validated against a schema (Pydantic). It is the most common AI use case in business systems. → [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 - [x] **Day 5 — cost and latency:** prompt caching, the Batch API, streaming and routing simple tasks to a small model. Measure the savings in tokens and time. Also try a decision model (for example Jev, from TypeSafe AI) to classify or route requests, and hand the task to the LLM only when the decision model's confidence is low. → [Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing) and [what Jev is](https://vercel.com/i/what-is-jev)
 - [x] **Day 6 — AI in the development flow:** automatic PR review and test generation with Claude Code in CI. → [Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions) and its [examples folder](https://github.com/anthropics/claude-code-action/tree/main/examples)
-- [ ] **Wrap-up:** add the search to the demo, if there is time the acting part with Alpaca paper, update the README with the cost before and after optimizing, and record the video.
+- [x] **Wrap-up:** add the search to the demo, if there is time the acting part with Alpaca paper, update the README with the cost before and after optimizing, and record the video. (Done without the video and without Alpaca: see below.)
 
 ## How the build departed from the plan
 
