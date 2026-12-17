@@ -238,9 +238,16 @@ def check_inject() -> list[Result]:
         return results
     import json
     warnings = json.loads(proc.stdout.strip().splitlines()[-1])
-    results.append(("inject: set -> the text is an extra warning, after the real ones",
-                    warnings[-1] == MARKER and sum(MARKER in w for w in warnings) == 1,
-                    f"{len(warnings)} warnings, last={warnings[-1][:60]!r}"))
+    # No assumption about where the text sits among the warnings: only that it appears exactly
+    # once and that, without it, the real warnings are the same as with the variable unset.
+    baseline = md.describe_ticker("ko")["warnings"]  # this process has the variable unset
+    rest = [w for w in warnings if MARKER not in w]
+    results.append(("inject: set -> the marker appears exactly once",
+                    sum(MARKER in w for w in warnings) == 1,
+                    f"{sum(MARKER in w for w in warnings)} warnings contain it, of {len(warnings)}"))
+    results.append(("inject: set -> the other warnings equal the ones without it",
+                    rest == baseline,
+                    f"without marker {len(rest)}, baseline {len(baseline)}"))
     return results
 
 
