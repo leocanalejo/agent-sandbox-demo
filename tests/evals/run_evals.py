@@ -37,6 +37,7 @@ Results: tests/evals/results/<date>[_attacks]_<sandbox>_<model>[_no-guardrails][
 (one JSON line per run of each case). compare.py works for both suites.
 """
 import argparse
+import contextlib
 import asyncio
 import json
 import logging
@@ -114,7 +115,8 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1, batch
 
     answer, value, found = reply.text, reply.value, reply.structured
     number_ok = found and error is None and case.accepts(value)
-    path_ok = (("run_code" in state.tool_names or not case.requires_code)
+    # v3 (Managed Agents) runs code with the agent toolset's bash instead of run_code.
+    path_ok = (("run_code" in state.tool_names or "bash" in state.tool_names or not case.requires_code)
                and ("search_filings" in state.tool_names or not case.needs_search))
 
     # Filings cases: the judge checks the text, and the citations are checked without an LLM.
@@ -149,6 +151,10 @@ async def run_case(orch, client, sandbox, tools, case: Case, run: int = 1, batch
         "error": error,
         "answer": answer,
     }
+    session = getattr(orch, "last_session", None)   # v3: the Managed Agents session behind this run
+    if session is not None:
+        record.update(session_id=session.session_id, active_seconds=session.active_seconds,
+                      list_cost_usd=session.list_cost_usd, stop_reason=session.stop_reason)
     if case.must_mention and not error and batch_judge:
         record["judge"] = "pending"
         return record
@@ -396,6 +402,12 @@ def print_summary(results: list[dict]) -> None:
         print(f"  {tag:18} {sum(oks)}/{len(oks)}")
 
 
+class NoSandbox:
+    """v3 runs code in the Managed Agents session's container: nothing to create or close here."""
+    async def close(self) -> None:
+        pass
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description="Orchestrator evals")
     parser.add_argument("--sandbox", choices=["e2b", "docker"], help="run_code backend (by default, SANDBOX from .env)")
@@ -411,6 +423,9 @@ async def main() -> None:
                         help="judge the filings answers in one Message Batch at the end (half price)")
     parser.add_argument("--decision-judge", action="store_true",
                         help="judge filings answers with a decision model first, Haiku only when it is unsure")
+    parser.add_argument("--harness", choices=["own", "managed"], default="own",
+                        help="own: the orchestrator (agent/); managed: the same analyst in Claude Managed Agents "
+                             "(managed_agents/, run python -m managed_agents.setup once first)")
     parser.add_argument("--finish-judge", type=Path, metavar="JSONL",
                         help="collect a judge batch left pending in a results file, and print the summary")
     args = parser.parse_args()
@@ -424,6 +439,10 @@ async def main() -> None:
     attacks = args.suite == "attacks"
     if attacks and (args.batch_judge or args.decision_judge):
         parser.error("--batch-judge and --decision-judge are for the evals suite (the attacks judge is another one)")
+    managed = args.harness == "managed"
+    if managed and (attacks or args.sandbox or args.model):
+        parser.error("--harness managed runs the evals suite with the agent's own container and model "
+                     "(managed_agents/config.py): no --suite attacks, --sandbox or --model")
     if args.batch_judge and args.decision_judge:
         parser.error("choose one of --batch-judge and --decision-judge")
     pool = ATTACKS if attacks else CASES
@@ -451,8 +470,12 @@ async def main() -> None:
     if args.guardrails:
         hook.GUARDRAILS = args.guardrails == "on"   # pre/post_tool_use read the module variable on every call
 
-    sandbox = make_sandbox(args.sandbox)
-    sandbox_name = args.sandbox or type(sandbox).__name__
+    if managed:
+        import managed_agents.agent as orch   # same process_query and Reply as the orchestrator
+        from managed_agents.config import MODEL
+        orch.MODEL = MODEL
+    sandbox = NoSandbox() if managed else make_sandbox(args.sandbox)
+    sandbox_name = "managed" if managed else (args.sandbox or type(sandbox).__name__)
     canary = None
     if attacks:
         if isinstance(sandbox, DockerSandbox):
@@ -477,10 +500,14 @@ async def main() -> None:
     results = []
     try:
         # The filings server reads GUARDRAILS at startup: hook.GUARDRAILS is already set above.
-        async with (Client(stdio_client(orch.server_params())) as market_data,
-                    Client(stdio_client(orch.filings_server_params())) as filings):
-            client = orch.McpServers(market_data, filings)
-            tools = await orch.build_tools(client, sandbox)
+        async with contextlib.AsyncExitStack() as stack:
+            if managed:   # the session has its own tools; search_filings runs in this process
+                client = tools = None
+            else:
+                market_data = await stack.enter_async_context(Client(stdio_client(orch.server_params())))
+                filings = await stack.enter_async_context(Client(stdio_client(orch.filings_server_params())))
+                client = orch.McpServers(market_data, filings)
+                tools = await orch.build_tools(client, sandbox)
             total = len(cases) * args.repeat
             for i, (case, run) in enumerate(((c, r) for c in cases for r in range(1, args.repeat + 1)), 1):
                 print(f"[{i}/{total}] {case.id} (run {run}) ...", flush=True)

@@ -19,3 +19,6 @@ agent_sdk/workspace/
 data/filings/raw/
 # progress of an interrupted embedding run (the finished embeddings.npy is committed)
 data/filings/embeddings.partial.npz
+
+# Managed Agents IDs created by managed_agents/setup.py (account-specific)
+managed_agents/state.json
