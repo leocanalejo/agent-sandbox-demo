@@ -11,8 +11,8 @@ Everything below was measured on this repository's pull requests #2 to #8 (2026-
 | Workflow | Trigger | Does | Permissions |
 |---|---|---|---|
 | `checks.yml` | every PR, every push to `main` | runs the 12 checks that need no API keys (`python -m tests.check_*`), including the Docker sandbox and pgvector | `contents: read` |
-| `claude-code-review.yml` | every non-draft PR, also commits pushed by `@claude` | reviews with a repo-specific prompt, leaves a summary comment and inline comments; may install the dependencies and run the checks | `contents: read`, `pull-requests: write` |
-| `claude.yml` | `@claude` in an issue, a PR comment or a review | does the task in its own branch (an issue) or the PR's branch, and answers in one comment | `contents/pull-requests/issues: write` |
+| `claude-code-review.yml` | every non-draft PR, also commits pushed by `@claude` | reviews with a repo-specific prompt, leaves a summary comment and inline comments; may install the dependencies and run the checks | `contents: read`, `pull-requests: write`, `id-token: write` (exchanged for the Claude App's token) |
+| `claude.yml` | `@claude` in an issue, a PR comment or a review | does the task in its own branch (an issue) or the PR's branch, and answers in one comment | `contents/pull-requests/issues: write`, `id-token: write`, `actions: read` (CI results) |
 
 The full loop, as it happened on issue #5 and PR #7:
 
