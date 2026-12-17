@@ -74,6 +74,11 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: python -m tests.check_decision_judge
 
+      # Written by @claude from issue #5 (the market-data MCP server: the frozen CSVs and synthetic ones).
+      - name: check_market_data
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: python -m tests.check_market_data
+
       # --- Docker sandbox: the runner has Docker; the image is built exactly as on the Mac ---
 
       - name: Build the run-code-sandbox image
