@@ -8,7 +8,7 @@ filing passages it used.
 The point of the project is the engineering around the model: sandboxing, credential isolation,
 guardrails, retrieval, evals, red teaming, cost and CI.
 
-> A learning project (weeks 1-3 of a 3-5 week plan, done; next: a comparison with Claude Managed Agents).
+> A learning project (weeks 1-3 of a 3-5 week plan, done, plus a comparison with Claude Managed Agents).
 > No investment advice, no real money: all analyses run on frozen historical data.
 
 ## How it works
@@ -32,6 +32,11 @@ You ──► Orchestrator (own agent loop, Claude Haiku 5.5, holds the API keys
 A second isolation level wraps the whole agent. The same analyst built with the Claude Agent SDK
 (`agent_sdk/`) runs in a container with no internet access and a placeholder key. A credential proxy on a
 separate network adds the real key, and it only forwards `/v1/messages` to `api.anthropic.com`.
+
+A third version (`managed_agents/`) runs the same analyst in Claude Managed Agents. Anthropic hosts the
+loop and the container, and `search_filings` stays on this machine as a custom tool. On the same evals it
+tied on accuracy (80/81 numeric, 25/27 filings) at 1.4-2.3× the cost and ~7 s more per question
+([docs/managed_agents.md](docs/managed_agents.md)).
 
 ## Decisions
 
@@ -118,11 +123,12 @@ Details and the decisions behind them:
 - [docs/structured_outputs.md](docs/structured_outputs.md): structured answers and the number check
 - [docs/costs.md](docs/costs.md): prompt caching, batch judging, streaming, model routing (analyzed, not adopted), decision models
 - [docs/ci.md](docs/ci.md): CI with an agent in the loop: checks, Claude review, `@claude`, and the controls around them
+- [docs/managed_agents.md](docs/managed_agents.md): v1 vs Agent SDK vs Managed Agents: control, code saved, cost, when each fits
 - [docs/plan.md](docs/plan.md): the learning plan, and how the build departed from it
 
 ## CI and an agent in the loop
 
-Every pull request runs the 12 checks that need no API keys (Docker sandbox and pgvector included) and gets
+Every pull request runs the 13 checks that need no API keys (Docker sandbox and pgvector included) and gets
 a review from Claude. Issues can be handed to `@claude`, which writes the change in its own branch. The agent
 is treated like the code in the sandbox: untrusted, with the safety around it. `main` only changes through a
 PR with green checks and a human merge, with no bypass. The agent cannot edit workflows, and its commits
@@ -147,7 +153,7 @@ python -m agent.orchestrator                          # interactive chat
 ```
 
 Evals: `python -m tests.evals.run_evals --sandbox docker` (add `--repeat 3`, `--suite attacks`, `--list`).
-Checks: `python -m tests.check_<name>` for each `tests/check_*.py`. CI runs the 12 that need no API keys
+Checks: `python -m tests.check_<name>` for each `tests/check_*.py`. CI runs the 13 that need no API keys
 (`.github/workflows/checks.yml`); `check_filings_mcp`, `check_filings_injection` and `check_agent_container` stay local.
 
 ## Layout
@@ -156,6 +162,7 @@ Checks: `python -m tests.check_<name>` for each `tests/check_*.py`. CI runs the 
 agent/      orchestrator, hooks (guardrails), sandboxes, market-data MCP server
 filings/    10-K pipeline (EDGAR, extraction, chunks, embeddings, pgvector, search) and its MCP server
 agent_sdk/  the same agent built with the Claude Agent SDK, in a container behind a credential proxy
+managed_agents/  the same agent in Claude Managed Agents (setup once, one session per question)
 tests/      offline checks and the evals (tests/evals, results in tests/evals/results)
 data/       frozen price CSVs and 10-K text, chunks and embeddings
 docs/       write-ups of each part
